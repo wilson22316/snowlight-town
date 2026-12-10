@@ -13,9 +13,10 @@ export async function sendLetter(letter) {
   hud.closeModal();
   state.letters.push(letter);
   letter = state.letters[state.letters.length - 1];   // 之後寫回信改的是 store 裡的那一封
-  if (state.mode === 'world' && !walk.on) {   // 步行中鏡頭留在角色身邊，不飛走
+  if (state.mode === 'world' && walk.look) {   // 拉遠看的時候鏡頭飛到郵局；走路時鏡頭留在角色身邊
     const a = AREAS.find(v => v.key === 'post');
     selectArea('post');
+    walk.free = true;
     moveCamera(V3(...a.target), a.dist, a.phi, a.theta, 1.1);
     await wait(1.15);
   }

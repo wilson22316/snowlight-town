@@ -1,4 +1,5 @@
 // 點擊與滑過 3D 物件
+import { cameraConfig } from '../../config/camera.js'
 import { ride } from '../activities/ride.js'
 import { pickables, shownInScene } from '../core/pickables.js'
 import { activeScene, camera, controls, renderer } from '../core/stage.js'
@@ -7,6 +8,7 @@ import { THREE } from '../core/three.js'
 import { clamp } from '../core/utils.js'
 import { drive } from '../vehicles/drive.js'
 import { walkTapGround } from '../walk/walk.js'
+import { markActive } from '../walk/walkCamera.js'
 import { walk } from '../walk/walker.js'
 import { clearCameraTween } from './camera.js'
 
@@ -33,7 +35,11 @@ export function bindPointer() {
   const el = renderer.domElement;
   const active = new Map();
   let click = null, lastHover = 0;
+  /* 滾輪和雙指縮放的靈敏度分開：OrbitControls 只有一個 zoomSpeed，在它處理事件之前換上對的值（capture 先跑） */
+  el.addEventListener('wheel', () => { markActive(); controls.zoomSpeed = cameraConfig.view.wheelZoom; }, { passive: true, capture: true });
   el.addEventListener('pointerdown', e => {
+    markActive();
+    controls.zoomSpeed = cameraConfig.view.pinchZoom;
     active.set(e.pointerId, { x: e.clientX, y: e.clientY });
     click = active.size === 1 && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
     hud.tooltip = null;

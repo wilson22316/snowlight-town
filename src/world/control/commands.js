@@ -3,22 +3,22 @@
 import { sendLetter } from '../activities/letters.js'
 import { endMission, flyToHouse, jumpDown, nearbyTarget, nearestTarget, startMission, toggleOutfit } from '../activities/mission.js'
 import { startRide, stopRide } from '../activities/ride.js'
-import { controls } from '../core/stage.js'
-import { hud, save, state } from '../core/state.js'
+import { save, state } from '../core/state.js'
 import { V3 } from '../core/utils.js'
 import { enterHome } from '../interior/doors.js'
 import { leaveRoom } from '../interior/entrances.js'
 import { homeAction, selectOrnament } from '../interior/homeHud.js'
 import { openBakery, openHelp, openLetter, openLetterHistory, openMap, openTreeCard, toast } from '../ui.js'
 import { drive, exitDrive, setAuto, startDrive } from '../vehicles/drive.js'
-import { setStick, walkEnd, walkStart, walkStickReset, walkUse } from '../walk/walk.js'
+import { setStick, walkStickReset, walkUse } from '../walk/walk.js'
+import { markActive, walkToggleView } from '../walk/walkCamera.js'
 import { walk } from '../walk/walker.js'
 import { cycleTreeLights } from '../zones/downtown/plaza.js'
 import { farmTrees, takeTreeHome } from '../zones/farm.js'
 import { danceGingerMen } from '../zones/gingerbread.js'
 import { slidePenguins } from '../zones/island.js'
 import { flyToIsland, suggestTree } from './areas.js'
-import { clearCameraTween, moveCamera, spinOn } from './camera.js'
+import { moveCamera } from './camera.js'
 import { input, resetInput } from './input.js'
 import { drawMap, setMiniCanvas } from './map.js'
 import { goToArea, teleportTo } from './modes.js'
@@ -47,14 +47,13 @@ export const commands = {
   leaveRoom: () => leaveRoom(),
   /* 情境卡的按鈕 */
   runCard: (cmd, args = []) => { if (!state.busy && CARD[cmd]) CARD[cmd](...args); },
-  /* 下方的角色與交通工具 */
+  /* 下方的聖誕老人與交通工具 */
   startRole: r => {
     if (state.busy) return;
-    if (r === 'santa') startMission(); else if (r === 'walk') walkStart(); else startDrive(r);
+    if (r === 'santa') startMission(); else startDrive(r);
   },
   /* 上方的系統鍵 */
   toggleSnow: () => { state.snow = !state.snow; save(); toast(state.snow ? '下雪了！' : '雪停了。'); },
-  toggleSpin: () => { const on = !spinOn(); hud.spin = on; controls.autoRotate = on; clearCameraTween(); toast(on ? '鏡頭開始繞著畫面中心轉。' : '停止自動旋轉。'); },
   openMap: () => openMap(),
   openHelp: () => openHelp(),
   setMiniCanvas: c => setMiniCanvas(c),
@@ -70,11 +69,11 @@ export const commands = {
   stopRide: () => stopRide(),
   /* 步行列 */
   walkUse: () => walkUse(),
-  walkEnd: () => walkEnd(),
-  setStick: (x, z) => setStick(x, z),
+  walkView: () => walkToggleView(),   // 「看全鎮／回到我」
+  setStick: (x, z) => { markActive(); setStick(x, z); },
   stickReset: () => walkStickReset(),
   /* 畫面上的方向鍵、跑、跳、升、降（key 是 input 的欄位） */
-  setInput: (key, on) => { if (key in input) input[key] = on; },
+  setInput: (key, on) => { markActive(); if (key in input) input[key] = on; },
   resetInput: () => resetInput(),
   /* 室內操作列 */
   homeAction: id => homeAction(id),
@@ -84,7 +83,7 @@ export const commands = {
   takeTree: idx => {
     const tr = farmTrees[idx];
     if (!tr) return;
-    if (state.mode === 'world' && !walk.on) moveCamera(V3(tr.x, 2, tr.z), 19, 1.14, -0.5, 0.9);
+    if (state.mode === 'world' && walk.look) { walk.free = true; moveCamera(V3(tr.x, 2, tr.z), 19, 1.14, -0.5, 0.9); }
     takeTreeHome(tr);
   },
 };

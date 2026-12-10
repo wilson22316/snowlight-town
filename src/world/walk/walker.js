@@ -11,12 +11,14 @@ import { SMALL, TOUCH, V3 } from '../core/utils.js'
    碰撞沿用開車的 colliders，再加上停著的交通工具；山可以爬（會變慢）；走不進海裡。
    「步行」是 world 模式裡的一種操控方式（walk.on），不是另一個 state.mode：
    上車、搭設施、進屋都會暫時收起角色（walk.resume），回到戶外就接著走。
-   角色一直在鎮上：鳥瞰時角色停在原地（walk.parked），回到人物就從那裡接著走。 */
+   角色一直在鎮上、隨時可以操作；戶外只有一個鏡頭，遠近靠縮放（walkCamera.js 的 afterControls）。 */
 export const PADS = TOUCH || SMALL;                 // 顯示搖桿與「跑」「跳」按鈕
 export const PRINTS = 48, PRINT_LIFE = 14;
 export const walk = {
-  on: false,            // 正在操控走路的角色（人物視角）
-  parked: false,        // 鳥瞰：角色站在原地不動，鏡頭自由看；按「回到人物」接著走
+  on: false,            // 角色在戶外（或走進的屋裡），可以操作；上車、搭設施時暫時收起來
+  free: false,          // 鏡頭沒跟著角色（平移了、點地名飛去看別的地方）；一動角色或按「回到我」就飛回來
+  far: false,           // 鏡頭拉遠了
+  look: false,          // free 或 far：介面出現情境卡、地名標籤、「回到我」，角色頭上有金色標記
   hinted: false,        // 已經提示過操作方式
   resume: false,        // 走路時上了車、搭了設施或進了屋，回到戶外就接著走
   shown: false,         // 角色目前在畫面上

@@ -24,7 +24,7 @@ export function startRide(key) {
   ride.r.begin();
   camera.near = 0.12; camera.fov = 64; camera.updateProjectionMatrix();
   hud.rideName = ride.r.name;
-  if (walk.parked) {   // 從鳥瞰搭：下來時站在設施旁邊（滑雪場或遊樂園的落腳點），不是回到原本停的地方
+  if (walk.look) {   // 拉遠看的時候點情境卡搭：下來時站在設施旁邊（滑雪場或遊樂園的落腳點），不是回到原本站的地方
     const [x, z] = spawnOf(AREAS.find(a => a.key === (key === 'ski' ? 'ski' : 'park')));
     walk.exitAt = { x, z, h: walk.heading, delay: 0 };
   }

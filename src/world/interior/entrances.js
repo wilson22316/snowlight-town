@@ -33,13 +33,13 @@ export function addRoom(key, o) { rooms[key] = o; }
 
 const easeDoor = k => k * k * (3 - 2 * k);
 /* 一扇門：active 時角色在門前就打開；開到一半以上、角色往門走、離牆夠近就 onEnter。
-   n 是角色從哪一邊走過來（戶外：門外；屋裡：屋裡）；sign 是門板轉的方向（戶外往屋裡推，屋裡往屋裡拉） */
-function stepDoor(d, active, scale, sign, dt, onEnter) {
+   n 是角色從哪一邊走過來（戶外：門外；屋裡：屋裡）；turn 是門板轉的方向（戶外往屋裡推，屋裡往屋裡拉） */
+function stepDoor(d, active, scale, turn, dt, onEnter) {
   const C = roomConfig.door, dx = walk.x - d.x, dz = walk.z - d.z;
   const out = dx * d.nx + dz * d.nz, lat = Math.abs(dx * d.nz - dz * d.nx);
   const near = active && out > -0.3 && out < C.range && lat < C.wide;   // 屋裡不放大：房間不大，放大了站在櫃檯前門也會開
   d.open = clamp(d.open + (near ? 1 : -1) * C.speed * dt, 0, 1);
-  d.pivot.rotation.y = sign * easeDoor(d.open) * C.angle;
+  d.pivot.rotation.y = turn * easeDoor(d.open) * C.angle;
   if (near && d.open > 0.6 && out < d.depth * scale && lat < 0.6 * scale && walk.speed > 0.3 && -(walk.dir.x * d.nx + walk.dir.z * d.nz) > 0.35) onEnter();
 }
 /* 每一幀：戶外的門、屋裡的門 */
@@ -58,7 +58,7 @@ function moveWalker(sc, s) {
   sc.add(walk.mark);
   walk.mark.visible = false;
 }
-/* 進屋（key 是 'home' 或店的 key）：從鳥瞰、開車中、走路中都可以（情境卡「進我家」、點房子、走進門） */
+/* 進屋（key 是 'home' 或店的 key）：拉遠看、開車中、走路中都可以（情境卡「進我家」、點房子、走進門） */
 export function enterRoom(key) {
   if (state.busy || state.mode === 'inside') return;
   const R = key === 'home' ? rooms.home : rooms.shop, e = entrances.find(v => v.key === key);
@@ -75,7 +75,7 @@ export function enterRoom(key) {
     const h = Math.atan2(e.nx, e.nz);
     walk.exitAt = { x: e.x + e.nx * e.stand, z: e.z + e.nz * e.stand, h, cam: h + Math.PI / 2 };
     walk.room = R;
-    Object.assign(walk, { on: true, parked: false, resume: false, appear: 0, shown: true, close: false, near: null });
+    Object.assign(walk, { on: true, free: false, resume: false, appear: 0, shown: true, close: false, near: null });
     hud.use = null;
     walkStickReset();
     moveWalker(R.scene, R.scale);
@@ -104,7 +104,7 @@ export function leaveRoom() {
     const x = walk.exitAt || { x: e.x + e.nx * e.stand, z: e.z + e.nz * e.stand, h: Math.atan2(e.nx, e.nz) };
     walk.exitAt = null;
     const s = freeSpot(x.x, x.z, 4) || x;
-    walkLimits(true);
+    walkLimits();
     walkPlace(s.x, s.z, x.h);
     walkSnapCamera(x.cam !== undefined ? x.cam : x.h + Math.PI);
     if (e) e.open = 1;   // 身後的門還開著，走遠了自己關上

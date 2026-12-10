@@ -5,7 +5,7 @@
 // actions：情境卡上的按鈕 { label, cmd（world/control/commands.js 的指令）, args, gold（主要按鈕） }
 
 export const PLACES = [
-  { key: 'town', chip: '全鎮', name: '全鎮鳥瞰', target: [6, 0, 2], dist: 165, phi: 0.82, theta: 0, r: 0, title: '歡迎來到雪光聖誕小鎮', desc: '拖曳旋轉，滾輪或雙指縮放，點地名飛過去看看。金色標記是你，按「回到人物」就能自己走走。', actions: [{ label: '聖誕老人送禮', cmd: 'startMission', gold: true }, { label: '回我的家', cmd: 'enterHome' }] },
+  { key: 'town', chip: '全鎮', name: '全鎮鳥瞰', target: [6, 0, 2], dist: 165, phi: 0.82, theta: 0, r: 0, title: '歡迎來到雪光聖誕小鎮', desc: '拖曳旋轉，滾輪或雙指縮放，點地名飛過去看看。金色標記是你：按「回到我」或直接走路，鏡頭就回到你身邊；點遠處的地面，聖誕老人送你過去。', actions: [{ label: '聖誕老人送禮', cmd: 'startMission', gold: true }, { label: '回我的家', cmd: 'enterHome' }] },
   { key: 'downtown', chip: '市中心', name: '市中心', target: [0, 6, -2], dist: 52, phi: 1.05, theta: 0, r: 22, label: [0, 25, 0], pin: [0, 3], desc: '巨大聖誕樹廣場和商店街。路上的行人可以打招呼。', actions: [{ label: '換聖誕樹燈色', cmd: 'cycleTreeLights', gold: true }, { label: '看 100 種麵包', cmd: 'openBakery' }, { label: '寫信給聖誕老人', cmd: 'openLetter' }] },
   { key: 'gingerbread', chip: '薑餅屋', name: '超巨大薑餅屋', target: [40, 7, -42], dist: 46, phi: 1.15, theta: -0.15, r: 14, label: [40.5, 20, -45], pin: [40, -45], desc: '糖霜屋頂、拐杖糖門柱，門口還有一群薑餅人。', actions: [{ label: '讓薑餅人跳舞', cmd: 'danceGingerMen', gold: true }] },
   { key: 'bakery', name: '百種麵包店', minor: true, target: [-13.4, 3.4, -10.4], dist: 16, phi: 0.77, theta: 0.85, r: 7, label: [-16.2, 10.6, -14.2], desc: '門口階梯上擺了整整一百種麵包，點任何一個看名字。', actions: [{ label: '打開麵包目錄', cmd: 'openBakery', gold: true }] },

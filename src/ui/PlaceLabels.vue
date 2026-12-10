@@ -10,7 +10,7 @@ const hud = useHudStore()
 const list = PLACES.filter(p => p.label)
 const els = ref([])
 const sizes = new Map() // 標籤的寬高，版面重新量的時候清掉
-const shown = computed(() => game.mode === 'world' && !hud.walking)
+const shown = computed(() => game.mode === 'world' && hud.look)
 let hudBlocks = [], hudAge = 0
 
 /* 版面不常變，隔幾幀量一次就好 */

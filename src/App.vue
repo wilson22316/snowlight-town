@@ -13,7 +13,6 @@ import SpeechBubbles from './ui/SpeechBubbles.vue'
 import ToastMessage from './ui/ToastMessage.vue'
 import TopBar from './ui/TopBar.vue'
 import WalkBar from './ui/WalkBar.vue'
-import WorldBar from './ui/WorldBar.vue'
 
 const game = useGameStore()
 const hud = useHudStore()
@@ -28,7 +27,6 @@ const hud = useHudStore()
     <TopBar />
     <ToastMessage />
     <div class="bottom">
-      <WorldBar v-show="game.mode === 'world' && !hud.walking" />
       <DriveBar v-show="game.mode === 'drive'" />
       <WalkBar v-show="hud.walking" />
       <RideBar v-show="game.mode === 'ride'" />

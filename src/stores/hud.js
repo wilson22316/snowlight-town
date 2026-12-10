@@ -15,11 +15,11 @@ export const useHudStore = defineStore('hud', {
     loadText: '正在鏟雪、掛燈、烤一百種麵包…',
     device: { touch: false, pads: false }, // 主要用手指操作／要顯示搖桿與按鈕（world 啟動時寫入）
     view: { w: 1, h: 1 }, // 3D 畫面大小（CSS 像素）
-    where: '全鎮鳥瞰', // 鎮名下面的位置文字
+    where: '全鎮', // 鎮名下面的位置文字
     area: 'town', // 目前的地點（data/places.js 的 key），情境卡與地點列照著顯示
-    walking: false, // 正在步行（戶外，或走進屋裡）
+    walking: false, // 角色可以操作（戶外，或走進屋裡）
+    look: false, // 鏡頭拉遠了或沒跟著角色：出現情境卡、地名標籤、「回到我」
     room: null, // 走進去的屋裡：'home'（我的家）或店的 key（data/shops.js），不在屋裡是 null
-    spin: false, // 自動旋轉
     toast: null, // 畫面上方的短訊息 { text, id }
     fade: false, // 轉場黑幕
     drive: { key: 'car', name: '復古小紅車', auto: false }, // 駕駛中的交通工具

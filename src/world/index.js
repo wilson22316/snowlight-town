@@ -1,4 +1,5 @@
 // 3D 世界的入口：建好整個小鎮、主迴圈。由 main.js 呼叫 createWorld，傳入畫布要放的容器與 store
+import { cameraConfig } from '../config/camera.js'
 import { renderConfig } from '../config/render.js'
 import { stepMission } from './activities/mission.js'
 import { stepRide } from './activities/ride.js'
@@ -33,7 +34,8 @@ import { aimMoon, buildLights, buildSky, sky } from './terrain/sky.js'
 import { drive, stepDrive } from './vehicles/drive.js'
 import { animateVehicle, buildVehicles, vehicles } from './vehicles/vehicles.js'
 import { buildHeadMarker, stepHeadMarker } from './walk/marker.js'
-import { SPAWNS, bindWalkZoom, stepWalk, walkParkAt } from './walk/walk.js'
+import { SPAWNS, stepWalk, walkParkAt } from './walk/walk.js'
+import { afterControls, walkLimits, watchControls } from './walk/walkCamera.js'
 import { PADS, walk } from './walk/walker.js'
 import { buildBakery } from './zones/downtown/bakery.js'
 import { buildPlazaLife, buildPlazaTree } from './zones/downtown/plaza.js'
@@ -68,7 +70,7 @@ function buildEverything(stageEl, renderer) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 1, 1300);
   const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, autoRotateSpeed: 0.6, screenSpacePanning: false, zoomSpeed: 0.9 });
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, autoRotateSpeed: 0.6, screenSpacePanning: false, zoomSpeed: cameraConfig.view.pinchZoom });
   setStage({ scene, renderer, camera, controls });
   measure();
 
@@ -104,7 +106,7 @@ function buildEverything(stageEl, renderer) {
   /* 以下不是原檔的：都在所有建模之後，不會影響固定種子亂數蓋出來的樣子 */
   buildTeleport();
   buildHeadMarker();
-  bindWalkZoom();
+  watchControls();
   walkParkAt(...SPAWNS.downtown, Math.PI);   // 角色一開始就站在聖誕樹廣場，面向聖誕樹
   buildShopRoom();
 }
@@ -138,6 +140,7 @@ function frame(now) {
       loop.area -= dt;
       if (!camMove && loop.area <= 0) { loop.area = 0.25; detectArea(); }
     }
+    afterControls(dt);   // 戶外的鏡頭：拉遠了沒有、閒置時自動旋轉（平移、縮放在 watchControls 裡處理）
   }
   if (state.mode !== 'inside') {
     stepArrival(dt, t);
@@ -187,6 +190,7 @@ export function createWorld(o) {
   setTimeout(() => {
     try { buildEverything(o.stage, renderer); } catch (e) { console.error(e); note('蓋小鎮的時候出錯了：' + e.message); return; }
     setOutsideLimits('world');
+    walkLimits();
     setMode('world');
     selectArea('town');
     controls.target.set(6, 0, 2);

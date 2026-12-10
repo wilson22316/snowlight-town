@@ -6,6 +6,7 @@
 import { teleportConfig } from '../../config/teleport.js'
 import { trot } from '../characters/animals.js'
 import { clearCameraTween } from '../control/camera.js'
+import { colliders } from '../core/colliders.js'
 import { camera, controls, scene } from '../core/stage.js'
 import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
@@ -47,16 +48,16 @@ export function startArrival(spot) {
   const away = V3(rig.target.x - rig.pos.x, 0, rig.target.z - rig.pos.z);
   if (away.lengthSq() < 1e-6) away.set(Math.sin(walk.heading), 0, Math.cos(walk.heading));
   away.normalize();
-  const right = V3(-away.z, 0, away.x);
   const bagSpot = V3(spot.x, 0, spot.z).addScaledVector(away, -t.drop.behind);   // 角色從袋子往前跳到落點
   bagSpot.y = mountainH(bagSpot.x, bagSpot.z);
+  const { right, alt } = pickFlight(bagSpot, V3(-away.z, 0, away.x));
 
   const { sleigh, bag } = tp;
   sleigh.root.rotation.set(0, Math.atan2(right.x, right.z), 0);
   arCargo.set(0, t.flight.cargo.y, t.flight.cargo.z);
-  placeTpSleigh(bagSpot, right, 0);
+  placeTpSleigh(bagSpot, right, 0, alt);
   const dropFrom = arCargo.clone().applyMatrix4(sleigh.root.matrixWorld);   // 雪橇飛到落點正上方時袋子的位置
-  placeTpSleigh(bagSpot, right, -t.flight.approach);
+  placeTpSleigh(bagSpot, right, -t.flight.approach, alt);
   sleigh.root.visible = true;
   bag.setOpen(0);
   bag.root.rotation.set(0, Math.atan2(away.x, away.z), 0);   // 抖動時才是左右晃
@@ -72,7 +73,7 @@ export function startArrival(spot) {
   controls.enabled = false;
   state.busy = true;
   tp.show = {
-    spot: V3(spot.x, spot.y, spot.z), right, bagSpot, dropFrom, fallTime, rig, aimReady: false,
+    spot: V3(spot.x, spot.y, spot.z), right, alt, bagSpot, dropFrom, fallTime, rig, aimReady: false,
     times: { drop, land, settle, shake, pop, hop, landed, blend: landed - t.camera.blendSeconds },
     clock: 0, sleighOn: true, bagOn: true, hopped: false, burst: false, released: false
   };
@@ -118,11 +119,45 @@ function releaseArrival(s) {
   state.busy = false;
 }
 
-/* 雪橇沿著 right 飛：d 是離落點多遠（負的是還沒到），中間低、兩端高 */
-function placeTpSleigh(center, right, d) {
+/* 挑雪橇的路線：從畫面的左右方向（screenRight）開始，試幾個角度、兩個方向，挑不會撞到房子和樹、又飛得最低的 */
+function pickFlight(center, screenRight) {
+  const f = teleportConfig.flight;
+  let best = null;
+  for (const flip of [1, -1]) for (const turn of f.turns) {
+    const a = Math.atan2(screenRight.x, screenRight.z) + turn + (flip < 0 ? Math.PI : 0), right = V3(Math.sin(a), 0, Math.cos(a));
+    const alt = flightAltitude(center, right) + (turn || flip < 0 ? f.preferStraight : 0);   // 照畫面左右飛的路線優先
+    if (!best || alt < best.alt - 0.01) best = { right, alt };
+  }
+  best.alt = flightAltitude(center, best.right);
+  return best;
+}
+/* 沿路線每公尺看底下最高的東西（碰撞體的高度、山），算出經過落點正上方時至少要飛多高 */
+function flightAltitude(center, right) {
+  const f = teleportConfig.flight, m = f.clearance.side;
+  let need = f.altitude;
+  for (let d = -f.approach; d <= f.exit; d += 1) {
+    const x = center.x + right.x * d, z = center.z + right.z * d, u = d / (d < 0 ? f.approach : f.exit);
+    let top = 0;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (c.h <= top) continue;
+      const dx = x - c.x, dz = z - c.z;
+      if (c.type === 'c') { if (dx * dx + dz * dz > (c.r + m) * (c.r + m)) continue; }
+      else {
+        const cos = Math.cos(c.rot), sin = Math.sin(c.rot);
+        if (Math.abs(cos * dx - sin * dz) > c.hw + m || Math.abs(sin * dx + cos * dz) > c.hd + m) continue;
+      }
+      top = c.h;
+    }
+    need = Math.max(need, mountainH(x, z) + top + f.clearance.above - center.y - f.swoop * u * u);
+  }
+  return need;
+}
+/* 雪橇沿著 right 飛：d 是離落點多遠（負的是還沒到），經過落點正上方時離地 alt，兩端再高一點 */
+function placeTpSleigh(center, right, d, alt) {
   const f = teleportConfig.flight, side = d < 0 ? f.approach : f.exit, u = d / side, o = tp.sleigh.root;
   o.position.copy(center).addScaledVector(right, d);
-  o.position.y = center.y + f.altitude + f.swoop * u * u;
+  o.position.y = center.y + alt + f.swoop * u * u;
   o.rotation.x = -Math.atan((2 * f.swoop * d) / (side * side));   // 往上飛時車頭朝上
   o.updateMatrixWorld();
 }
@@ -130,7 +165,7 @@ function stepTpSleigh(s, k, t) {
   if (!s.sleighOn) return;
   const f = teleportConfig.flight, d = -f.approach + f.speed * k;
   if (d > f.exit) { tp.sleigh.root.visible = false; s.sleighOn = false; return; }
-  placeTpSleigh(s.bagSpot, s.right, d);
+  placeTpSleigh(s.bagSpot, s.right, d, s.alt);
   tp.sleigh.deer.forEach((dr, i) => {   // 和飛天雪橇在空中時一樣的跑法
     trot(dr.legs, t * 8.5 + (i % 2) * 0.9 + (i > 1 ? 1.7 : 0), 0.85);
     dr.root.position.y = Math.sin(t * 4.2 + i * 1.6) * 0.17;

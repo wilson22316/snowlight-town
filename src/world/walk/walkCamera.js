@@ -1,16 +1,20 @@
 // 步行：鏡頭跟隨與鏡頭碰撞
+import { cameraConfig } from '../../config/camera.js'
 import { WALK } from '../../config/movement.js'
 import { roomConfig } from '../../config/rooms.js'
-import { clearCameraTween, moveCamera, portraitScale, spinOn } from '../control/camera.js'
+import { camMove, clearCameraTween, moveCamera, portraitScale } from '../control/camera.js'
 import { colliders } from '../core/colliders.js'
 import { camera, controls, scene } from '../core/stage.js'
+import { hud, state } from '../core/state.js'
+import { THREE } from '../core/three.js'
 import { tween } from '../core/tween.js'
-import { V3, clamp, easeOut } from '../core/utils.js'
+import { REDUCED, V3, clamp, easeOut, lerp } from '../core/utils.js'
 import { burst } from '../effects/particles.js'
 import { ISLAND } from '../terrain/layout.js'
+import { toast } from '../ui.js'
 import { mountainH } from '../zones/ski.js'
 import { groundAt, landOf } from './walkCollide.js'
-import { applyWalker, wGoal, walk } from './walker.js'
+import { PADS, applyWalker, wGoal, walk } from './walker.js'
 
 /* ---- 放置、鏡頭 ---- */
 export function walkPlace(x, z, h) {
@@ -40,8 +44,8 @@ export function followRoom(dt) {
    OrbitControls 的最小距離卻要放到 0.5：鏡頭被牆或樹擋住時會自己貼近人物（最近 CAM_NEAR），
    那個距離由下面的 walkCameraFit 決定；OrbitControls 的下限若比它大，會把鏡頭又推回牆裡。 */
 export const CAM_MIN = 4.5, CAM_MAX = 40, CAM_NEAR = 0.9;
-export function walkLimits(on) {
-  Object.assign(controls, on ? { minDistance: 0.5, maxDistance: CAM_MAX, enablePan: false, autoRotate: false } : { minDistance: 8, maxDistance: 235, enablePan: true, autoRotate: spinOn() });
+export function walkLimits() {
+  Object.assign(controls, { minDistance: 0.5, maxDistance: 235, enablePan: true, autoRotate: false });   // 戶外只有一個鏡頭：從角色背後一路拉到全鎮高空
 }
 /* exact：照 theta 放，不自動換到空的方向（只有測試要精確角度時才用） */
 export function walkSnapCamera(theta, exact) {
@@ -131,6 +135,11 @@ export function walkBestTheta(theta, want = WALK.dist * portraitScale(), cosPhi 
 export function walkCameraFit(dt) {
   const T = controls.target, dx = camera.position.x - T.x, dy = camera.position.y - T.y, dz = camera.position.z - T.z, r = Math.hypot(dx, dy, dz);
   if (r < 0.3) return;
+  if (r > CAM_MAX) {   // 拉遠了：鏡頭在高處，不用管碰撞；拉回 CAM_MAX 以內再照常處理
+    walk.camSync = false; walk.camWant = CAM_MAX; walk.camLast = r; walk.camPull = 0;
+    if (walk.close) { walk.close = false; applyWalker(); }
+    return;
+  }
   const sync = walk.camSync;
   walk.camSync = false;
   walk.camWant = sync ? clamp(r, CAM_MIN, CAM_MAX) : clamp(walk.camWant * (r / walk.camLast), CAM_MIN, CAM_MAX);
@@ -152,6 +161,78 @@ export function walkCameraFit(dt) {
   walk.camPull = want - R;
   const close = walk.close ? R < 2.6 : R < 1.9;      // 進出各留一段緩衝，不會在邊界上一閃一閃
   if (close !== walk.close) { walk.close = close; applyWalker(); }
+}
+/* ---- 戶外只有一個鏡頭（數值在 config/camera.js 的 view） ----
+   walk.free：鏡頭沒跟著角色（使用者平移、點地名飛去看別的地方、一打開網站看全鎮）
+   walk.look：拉遠了或鏡頭沒跟著角色：介面出現情境卡、地名標籤、「回到我」，角色頭上有金色標記 */
+export const camView = { idle: 0 };
+const vS = new THREE.Spherical(), vT = V3();
+/* 有操作（滑鼠、觸控、滾輪、按鍵、搖桿）：閒置時間歸零，自動旋轉停下來 */
+export function markActive() {
+  camView.idle = 0;
+  if (controls.autoRotate) controls.autoRotate = false;
+}
+/* 使用者的平移、縮放：OrbitControls 在滾輪、拖曳的事件裡就直接呼叫 update，每幀的 update 也會套用平移的慣性，
+   所以包住 update，比較它前後的注視點和距離（update 本身只會因為使用者的操作改變這兩個） */
+export function watchControls() {
+  const update = controls.update;
+  controls.update = function () {
+    if (!(state.mode === 'world' && walk.on && !walk.room) || camMove) return update.call(this);
+    const T = controls.target, d0 = camera.position.distanceTo(T);
+    vT.copy(T);
+    const r = update.call(this);
+    if (vT.distanceToSquared(T) > 1e-8) walk.free = true;   // 平移了：鏡頭不再跟著角色
+    const d = camera.position.distanceTo(T), z = Math.abs(Math.log(d / Math.max(0.01, d0)));
+    if (z > 1e-4) {   // 縮放了：俯角跟著變
+      vS.setFromVector3(camera.position.clone().sub(T));
+      vS.phi += (tiltFor(d) - vS.phi) * Math.min(1, z * cameraConfig.view.tiltRate);
+      camera.position.setFromSpherical(vS).add(T);
+      camera.lookAt(T);
+    }
+    return r;
+  };
+}
+/* 縮放時俯角跟著變：越遠越往下看，拉近回到走路的俯角 */
+function tiltFor(d) {
+  const v = cameraConfig.view, k = clamp(Math.log(d / v.tiltNear) / Math.log(v.tiltFar / v.tiltNear), 0, 1);
+  return lerp(WALK.phi, v.tiltFarPhi, k * k * (3 - 2 * k));
+}
+export function afterControls(dt) {
+  const v = cameraConfig.view, T = controls.target;
+  if (!(state.mode === 'world' && walk.on && !walk.room) || (camMove && camMove.home)) { walk.far = false; setLook(false); return; }   // 正在飛回角色：介面先換回走路的樣子
+  let d = camera.position.distanceTo(T);
+  if (walk.free && d < CAM_MIN) { camera.position.sub(T).setLength(CAM_MIN).add(T); d = CAM_MIN; }   // 沒跟著角色時不要貼到地上
+  walk.far = walk.far ? d > v.near : d > v.far;
+  setLook(walk.free || walk.far);
+  camView.idle += dt;
+  const spin = walk.look && !REDUCED && !state.busy && !camMove && camView.idle > v.idleSpin;
+  if (controls.autoRotate !== spin) { controls.autoRotate = spin; controls.autoRotateSpeed = v.spinSpeed; }
+}
+function setLook(on) {
+  walk.look = on;
+  if (hud.look !== on) hud.look = on;
+}
+/* 回到我：鏡頭照現在的方向飛回角色背後（第一次飛回來時說一次怎麼操作） */
+export function walkRecenter(dur = cameraConfig.view.recenterSeconds) {
+  walk.free = false;
+  if (!walk.hinted) {
+    walk.hinted = true;
+    toast(PADS ? '用左下角的搖桿走路，也可以直接點地面。雙指拉遠看全鎮。' : 'WASD 或方向鍵走路、Shift 跑、空白鍵跳、E 互動。滾輪拉遠看全鎮。');
+  }
+  walkCamTo(vS.setFromVector3(camera.position.clone().sub(controls.target)).theta, dur);
+  if (camMove) camMove.home = true;
+}
+/* 看全鎮：鏡頭跟著角色往上拉遠（之後一樣可以縮放、旋轉、平移） */
+export function walkZoomOut() {
+  const z = cameraConfig.zoomOut, theta = vS.setFromVector3(camera.position.clone().sub(controls.target)).theta;
+  walk.free = false;
+  clearCameraTween();
+  moveCamera(V3(walk.x, walk.y + 1.45, walk.z), z.dist, z.phi, theta, z.seconds);
+}
+/* 介面的「回到我／看全鎮」按鈕與 B 鍵 */
+export function walkToggleView() {
+  if (state.busy || state.mode !== 'world' || walk.room) return;
+  if (walk.look) walkRecenter(); else walkZoomOut();
 }
 export function popIn() {
   burst(scene, V3(walk.x, walk.y + 1.1, walk.z), { color: '#ffe28a', count: 26, speed: 2.6, size: 0.5 });

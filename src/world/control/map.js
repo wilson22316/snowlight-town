@@ -82,7 +82,7 @@ export function drawMarkers(ctx, W, H, big) {
   if (mission.active) remainingTargets().forEach(t => dot(t.pos.x, t.pos.z, 3, '#ffc22e'));
   let x = controls.target.x, z = controls.target.z, h;
   if (state.mode === 'drive') { x = drive.v.x; z = drive.v.z; h = drive.v.heading; }
-  else if (walk.on || walk.parked) { x = walk.x; z = walk.z; h = walk.heading; }   // 鳥瞰時也標角色的位置
+  else if (walk.on) { x = walk.x; z = walk.z; h = walk.heading; }
   else h = Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z);
   ctx.save();
   ctx.translate(sx(x), sz(z));

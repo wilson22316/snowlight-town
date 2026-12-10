@@ -1,6 +1,6 @@
 // 鏡頭：鏡頭參數、飛行、限制範圍
 import { camera, controls } from '../core/stage.js'
-import { hud, state } from '../core/state.js'
+import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
 import { REDUCED, angleDiff, clamp, easeInOut, lerp } from '../core/utils.js'
 
@@ -15,9 +15,8 @@ export function applyLens() {
   if (lift) camera.setViewOffset(w, h, 0, Math.round(h * lift), w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
-export const spinOn = () => hud.spin;
 export function setOutsideLimits(mode) {
-  Object.assign(controls, { enabled: true, minDistance: 8, maxDistance: 235, minPolarAngle: 0.15, maxPolarAngle: 1.45, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity, enablePan: mode !== 'drive', autoRotate: mode === 'world' && spinOn() });
+  Object.assign(controls, { enabled: true, minDistance: 8, maxDistance: 235, minPolarAngle: 0.15, maxPolarAngle: 1.45, minAzimuthAngle: -Infinity, maxAzimuthAngle: Infinity, enablePan: mode !== 'drive', autoRotate: false });   // 自動旋轉由 walkCamera.js 的 afterControls 決定（拉遠又閒置才轉）
 }
 export function setInsideCamera() {
   const a = viewSize.w / viewSize.h, r = a < 1 ? Math.min(31, 19 + (1 - a) * 17) : 19;

@@ -11,7 +11,7 @@ import { viewSize } from './camera.js'
 const labelV = new THREE.Vector3();
 const labelList = AREAS.filter(a => a.label).map(a => ({ key: a.key, name: a.name, minor: !!a.minor, pos: V3(...a.label) }));
 export function stepLabels() {
-  if (state.mode !== 'world' || walk.on) return;
+  if (state.mode !== 'world' || !walk.look) return;
   const radius = camera.position.distanceTo(controls.target);
   hud.labels = labelList.map(l => {
     labelV.copy(l.pos);

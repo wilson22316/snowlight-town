@@ -1,7 +1,7 @@
 // 駕駛與飛行：物理、碰撞、自動巡遊、跟拍鏡頭
 import { VEH } from '../../config/vehicles.js'
 import { endMission } from '../activities/mission.js'
-import { clearCameraTween, moveCamera, portraitScale, spinOn } from '../control/camera.js'
+import { clearCameraTween, moveCamera, portraitScale } from '../control/camera.js'
 import { input, resetInput } from '../control/input.js'
 import { setMode } from '../control/modes.js'
 import { colliders } from '../core/colliders.js'
@@ -337,7 +337,6 @@ export function exitDrive() {
   parkVehicle();
   walkNoteExit(v);   // 開車前是步行的話，下車後接著走：站在車旁
   controls.enablePan = true;
-  controls.autoRotate = spinOn();
   setMode('world');
   if (walk.on) return;   // 鏡頭已經交給 walkResume
   const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off);

@@ -20,7 +20,7 @@ import { addRoom, leaveRoom, rooms } from './entrances.js'
 import { exitDoor } from './room.js'
 
 export const shopRoom = { scene: null, wallMat: null, lowMat: null, floorMat: null, door: null, sets: {}, key: null };
-const W = 14, D = 10, H = 6.4;   // 房間的寬、深、牆高（和我的家一樣，是給放大 1.32 倍的角色用的大小）
+export const SHOP_W = 14, SHOP_D = 10, SHOP_H = 6.4;   // 房間的寬、深、牆高（和我的家一樣，是給放大 1.32 倍的角色用的大小）
 const BACK = { x: -2, z: -4.55, w: 8 }, LEFT = { x: -6.55, z: -0.5, w: 6 };      // 貨架
 const COUNTER = { x: 4.4, z: -2.6, w: 3.6, d: 1.0, h: 1.25 }, CLERK_AT = { x: 4.4, z: -3.9 };
 const TABLE = { x: -1.2, z: 0.6, w: 3.0, d: 1.8, h: 1.1 };
@@ -52,38 +52,38 @@ export function buildShopRoom() {
   shopRoom.floorMat = new THREE.MeshLambertMaterial({ color: '#9a6a44' });
   const wall = (w, x, z, ry) => {
     const g = grp(sc, x, 0, z, ry);
-    const up = put(g, new THREE.PlaneGeometry(w, H), shopRoom.wallMat, 0, H / 2, 0);
+    const up = put(g, new THREE.PlaneGeometry(w, SHOP_H), shopRoom.wallMat, 0, SHOP_H / 2, 0);
     const low = put(g, new THREE.PlaneGeometry(w, 1.5), shopRoom.lowMat, 0, 0.75, 0.02);
     up.castShadow = low.castShadow = false;
     up.userData.keep = low.userData.keep = true;
     const trim = grp(g);
     box(trim, w, 0.14, 0.12, '#f7eeda', 0, 1.55, 0.06);
     box(trim, w, 0.3, 0.16, '#f7eeda', 0, 0.15, 0.08);
-    box(trim, w, 0.28, 0.24, '#6a4030', 0, H + 0.1, 0);
+    box(trim, w, 0.28, 0.24, '#6a4030', 0, SHOP_H + 0.1, 0);
     bake(trim);
   };
-  wall(W, 0, -D / 2, 0);
-  wall(D, -W / 2, 0, Math.PI / 2);
-  wall(D, W / 2, 0, -Math.PI / 2);
-  const floor = put(sc, new THREE.BoxGeometry(W + 0.6, 0.5, D + 0.6), shopRoom.floorMat, 0, -0.25, 0);
+  wall(SHOP_W, 0, -SHOP_D / 2, 0);
+  wall(SHOP_D, -SHOP_W / 2, 0, Math.PI / 2);
+  wall(SHOP_D, SHOP_W / 2, 0, -Math.PI / 2);
+  const floor = put(sc, new THREE.BoxGeometry(SHOP_W + 0.6, 0.5, SHOP_D + 0.6), shopRoom.floorMat, 0, -0.25, 0);
   floor.userData.keep = true;
   floor.castShadow = false;
 
   const g = grp(sc);
-  for (let i = 1; i < 13; i++) box(g, W, 0.012, 0.04, '#3b2418', 0, 0.006, -D / 2 + (i * D) / 13);   // 木板的縫
+  for (let i = 1; i < 13; i++) box(g, SHOP_W, 0.012, 0.04, '#3b2418', 0, 0.006, -SHOP_D / 2 + (i * SHOP_D) / 13);   // 木板的縫
   shelfUnit(g, BACK.x, BACK.z, BACK.w, 0);
   shelfUnit(g, LEFT.x, LEFT.z, LEFT.w, Math.PI / 2);
   box(g, COUNTER.w, COUNTER.h - 0.08, COUNTER.d, '#7a4c30', COUNTER.x, (COUNTER.h - 0.08) / 2, COUNTER.z);
   box(g, COUNTER.w + 0.12, 0.08, COUNTER.d + 0.12, '#a07850', COUNTER.x, COUNTER.h - 0.04, COUNTER.z);
   box(g, COUNTER.w - 0.3, 0.7, 0.04, '#8d5c3a', COUNTER.x, 0.6, COUNTER.z + COUNTER.d / 2 + 0.01);
-  lightString(g, [-W / 2 + 0.2, H - 0.45, -D / 2 + 0.2], [W / 2 - 0.2, H - 0.45, -D / 2 + 0.2], 0.6, 24);
-  wreath(g, COUNTER.x, 4.4, -D / 2 + 0.1, 1.6);
-  shopRoom.door = exitDoor(sc, g, W / 2 - 0.06, 1.4, 'shop', () => leaveRoom());
+  lightString(g, [-SHOP_W / 2 + 0.2, SHOP_H - 0.45, -SHOP_D / 2 + 0.2], [SHOP_W / 2 - 0.2, SHOP_H - 0.45, -SHOP_D / 2 + 0.2], 0.6, 24);
+  wreath(g, COUNTER.x, 4.4, -SHOP_D / 2 + 0.1, 1.6);
+  shopRoom.door = exitDoor(sc, g, SHOP_W / 2 - 0.06, 1.4, 'shop', () => leaveRoom());
   bake(g);
 
   addRoom('shop', {
     scene: sc, pick: 'shop', scale: roomConfig.scale, door: shopRoom.door,
-    bounds: { x0: -W / 2, x1: W / 2, z0: -D / 2, z1: D / 2 - 0.4 },
+    bounds: { x0: -SHOP_W / 2, x1: SHOP_W / 2, z0: -SHOP_D / 2, z1: SHOP_D / 2 - 0.4 },
     boxes: [
       { x: BACK.x, z: BACK.z, hw: BACK.w / 2 + 0.1, hd: 0.5 },
       { x: LEFT.x, z: LEFT.z, hw: 0.5, hd: LEFT.w / 2 + 0.1 },
@@ -183,7 +183,7 @@ const ITEMS = {
   },
 };
 /* 一排東西：從 x0 到 x1，每隔 step 放一個 */
-function row(p, s, x0, x1, y, z, step, i0) {
+export function shelfRow(p, s, x0, x1, y, z, step, i0) {
   let i = i0;
   for (let x = x0; x <= x1 + 0.001; x += step) ITEMS[s.goods](p, x, y, z, i++, s.colors);
   return i;
@@ -208,8 +208,8 @@ function middle(p, s) {
   box(p, TABLE.w, 0.1, TABLE.d, WOOD2, TABLE.x, TABLE.h - 0.05, TABLE.z);
   box(p, TABLE.w + 0.04, 0.3, TABLE.d + 0.04, '#a82f3c', TABLE.x, TABLE.h - 0.2, TABLE.z);
   [-1, 1].forEach(a => [-1, 1].forEach(b => box(p, 0.1, TABLE.h - 0.1, 0.1, WOOD, TABLE.x + (a * (TABLE.w - 0.2)) / 2, (TABLE.h - 0.1) / 2, TABLE.z + (b * (TABLE.d - 0.2)) / 2)));
-  const i = row(p, s, TABLE.x - 1.1, TABLE.x + 1.1, TABLE.h, TABLE.z - 0.42, 0.55, 3);
-  row(p, s, TABLE.x - 0.85, TABLE.x + 0.85, TABLE.h, TABLE.z + 0.42, 0.55, i);
+  const i = shelfRow(p, s, TABLE.x - 1.1, TABLE.x + 1.1, TABLE.h, TABLE.z - 0.42, 0.55, 3);
+  shelfRow(p, s, TABLE.x - 0.85, TABLE.x + 0.85, TABLE.h, TABLE.z + 0.42, 0.55, i);
 }
 /* 櫃檯上：收銀機（咖啡館是咖啡機），旁邊擺兩樣這間店的東西 */
 function counterTop(p, s) {
@@ -241,13 +241,13 @@ const COUNTER_CMD = { openBakery: () => openBakery(), openLetter: () => openLett
 function buildSet(s) {
   const sc = shopRoom.scene, root = grp(sc), goods = grp(root);
   let i = 0;
-  BOARDS.forEach(y => { i = row(goods, s, BACK.x - BACK.w / 2 + 0.45, BACK.x + BACK.w / 2 - 0.45, y + 0.04, BACK.z + 0.02, 0.6, i); });
+  BOARDS.forEach(y => { i = shelfRow(goods, s, BACK.x - BACK.w / 2 + 0.45, BACK.x + BACK.w / 2 - 0.45, y + 0.04, BACK.z + 0.02, 0.6, i); });
   const left = grp(goods, LEFT.x, 0, LEFT.z, Math.PI / 2);
-  BOARDS.forEach(y => { i = row(left, s, -LEFT.w / 2 + 0.45, LEFT.w / 2 - 0.45, y + 0.04, 0.02, 0.6, i); });
+  BOARDS.forEach(y => { i = shelfRow(left, s, -LEFT.w / 2 + 0.45, LEFT.w / 2 - 0.45, y + 0.04, 0.02, 0.6, i); });
   middle(goods, s);
   counterTop(goods, s);
   bake(goods);
-  sign(root, s.name, BACK.x, 4.4, -D / 2 + 0.06, 4.8, 0.9, { bg: s.signBg });
+  sign(root, s.name, BACK.x, 4.4, -SHOP_D / 2 + 0.06, 4.8, 0.9, { bg: s.signBg });
   const clerk = makePerson({ ...s.clerk, scale: roomConfig.scale });
   clerk.root.position.set(CLERK_AT.x, 0, CLERK_AT.z);
   root.add(clerk.root);

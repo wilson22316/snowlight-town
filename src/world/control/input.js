@@ -4,7 +4,8 @@ import { hud, state } from '../core/state.js'
 import { exitHome } from '../interior/doors.js'
 import { modalOpen, openMap } from '../ui.js'
 import { exitDrive } from '../vehicles/drive.js'
-import { walkEnd, walkStart, walkStickReset, walkUse } from '../walk/walk.js'
+import { walkStickReset, walkUse } from '../walk/walk.js'
+import { markActive, walkToggleView } from '../walk/walkCamera.js'
 import { walk } from '../walk/walker.js'
 
 export const input = { up: false, down: false, left: false, right: false, rise: false, sink: false };
@@ -12,15 +13,16 @@ export const resetInput = () => { Object.keys(input).forEach(k => { input[k] = f
 export const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'rise', ShiftLeft: 'sink', ShiftRight: 'sink' };
 export function bindKeys() {
   window.addEventListener('keydown', e => {
+    markActive();
     if (modalOpen()) { if (e.key === 'Escape') hud.closeModal(); return; }
     if (e.target && e.target.matches && e.target.matches('input, textarea')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
-      if (state.mode === 'drive') exitDrive(); else if (state.mode === 'ride') stopRide(); else if (state.mode === 'inside') exitHome(); else if (walk.on) walkEnd();
+      if (state.mode === 'drive') exitDrive(); else if (state.mode === 'ride') stopRide(); else if (state.mode === 'inside') exitHome();
       return;
     }
     if (e.code === 'KeyM' && state.mode !== 'inside') { openMap(); return; }
-    if (e.code === 'KeyB' && state.mode === 'world') { if (walk.on) walkEnd(); else walkStart(); return; }   // 鳥瞰／回到人物
+    if (e.code === 'KeyB' && state.mode === 'world') { walkToggleView(); return; }   // 看全鎮／回到我
     const walking = walk.on && (state.mode === 'world' || !!walk.room);
     if (state.mode !== 'drive' && !walking) return;
     if (e.code === 'KeyE') { if (walking) walkUse(); else exitDrive(); return; }
