@@ -1,17 +1,18 @@
 // 住宅區：曼哈頓風格的褐石公寓
 import { bake } from '../build/bake.js'
-import { LIGHT_COLORS, bench, lamp, lightString, rod, wreath } from '../build/props.js'
+import { LIGHT_COLORS, bench, keepBaked, lamp, lightString, rod, wreath } from '../build/props.js'
 import { ball, box, cone, cyl, grp, lum } from '../build/shapes.js'
 import { glowSprite, sign } from '../build/textures.js'
 import { makeSnowman } from '../characters/figures.js'
-import { addCircle, addRect, spill } from '../core/colliders.js'
+import { addCircle, addRect, spill, toWorld } from '../core/colliders.js'
 import { proxyBall, proxyBox } from '../core/pickables.js'
 import { chimneyTargets } from '../core/registry.js'
 import { scene } from '../core/stage.js'
 import { worldUpdaters } from '../core/updaters.js'
-import { V3, pick, rng } from '../core/utils.js'
+import { V3, clamp, pick, rng } from '../core/utils.js'
 import { smokeAt } from '../effects/particles.js'
 import { enterHome } from '../interior/doors.js'
+import { addEntrance } from '../interior/entrances.js'
 import { pine } from '../terrain/forest.js'
 import { toast } from '../ui.js'
 
@@ -29,6 +30,15 @@ export const HOUSE_SPECS = [
   { x: -47.4, z: 1.4, face: -1, h: 8.4, c: '#955f46', trim: '#e8d9be', door: '#2f5d46', tower: 1 }
 ];
 export let homeMarker = null;
+/* 自家門階：四階，每階高 0.32、深 0.4，從牆面往外 0.05～1.65。stoopH 是站在 (x, z) 的高度 */
+export const homeStoop = { x: 0, z: 0, face: 1, d: 0 };
+export function stoopH(x, z) {
+  const s = homeStoop;
+  if (!s.d) return 0;
+  const lx = (x - s.x) * s.face - 1.25, lz = (z - s.z) * s.face - s.d / 2;
+  if (Math.abs(lx) > 0.9 || lz < 0 || lz > 1.65) return 0;
+  return 0.32 * clamp(Math.ceil((1.65 - lz) / 0.4), 1, 4);
+}
 export function brownstone(g, sp) {
   const { x, z, h, c, trim } = sp, w = 5.2, d = 6.4;
   const s = grp(g, x, 0, z, sp.face > 0 ? 0 : Math.PI);
@@ -50,10 +60,18 @@ export function brownstone(g, sp) {
     ball(s, 0.1, '#eef3ff', 1.25 + k, 1.05, d / 2 + 1.62);
   });
   box(s, 1.42, 2.42, 0.1, trim, 1.25, 2.47, d / 2 + 0.07);
-  box(s, 1.1, 2.12, 0.14, sp.door, 1.25, 2.34, d / 2 + 0.09);
+  if (sp.home) {   // 自家的門會開（往屋裡推），門後是暖暖的燈光
+    box(s, 0.98, 2.04, 0.04, lum('#ffcf8a'), 1.25, 2.32, d / 2 + 0.115);
+    const pivot = grp(s, 0.7, 1.28, d / 2 + 0.09);
+    box(pivot, 1.1, 2.12, 0.14, sp.door, 0.55, 1.06, 0);
+    wreath(pivot, 0.55, 1.42, 0.11, 0.85);
+    keepBaked(pivot);
+    const c = toWorld(x, z, s.rotation.y, 1.25, d / 2 + 0.09);
+    addEntrance({ key: 'home', x: c.x, z: c.z, ry: s.rotation.y, pivot, depth: 0.95, stand: 2.31 });   // 出門時站在門階前面
+  } else box(s, 1.1, 2.12, 0.14, sp.door, 1.25, 2.34, d / 2 + 0.09);
   box(s, 0.86, 0.3, 0.16, lum('#ffd68a'), 1.25, 3.54, d / 2 + 0.1);
   box(s, 1.7, 0.18, 0.4, trim, 1.25, 3.8, d / 2 + 0.2);
-  wreath(s, 1.25, 2.7, d / 2 + 0.2, 0.85);
+  if (!sp.home) wreath(s, 1.25, 2.7, d / 2 + 0.2, 0.85);
   box(s, 2.02, h - 0.55, 0.62, c, -1.2, (h - 0.55) / 2, d / 2 + 0.28);
   box(s, 2.12, 1.46, 0.7, '#6e5a62', -1.2, 0.73, d / 2 + 0.28);
   box(s, 2.2, 0.2, 0.82, '#eef3ff', -1.2, h - 0.45, d / 2 + 0.28);
@@ -94,7 +112,11 @@ export function brownstone(g, sp) {
     box(s, 0.54, 0.06, 0.54, '#1d1216', 1.3, h + 2.22, -1.5);
   }
   addRect(x, z, w / 2 + 0.06, d / 2 + 0.3, 0, sp.tower ? h + 4 : h + 2.4);
-  addRect(x + 1.25 * sp.face, z + 4.05 * sp.face, 0.85, 0.8, 0, 1.3);   // 門階：走路的人上不去，要走到門階前面
+  if (sp.home) {   // 自家的門階走得上去：高度 0 的碰撞體只擋車不擋人，兩側的扶手擋人（高度見 stoopH）
+    addRect(x + 1.25 * sp.face, z + 4.05 * sp.face, 0.85, 0.8, 0, 0);
+    [-0.95, 0.95].forEach(k => addRect(x + (1.25 + k) * sp.face, z + 4.05 * sp.face, 0.07, 0.8, 0, 1.3));
+    Object.assign(homeStoop, { x, z, face: sp.face, d });
+  } else addRect(x + 1.25 * sp.face, z + 4.05 * sp.face, 0.85, 0.8, 0, 1.3);   // 門階：走路的人上不去，要走到門階前面
   spill(x + 1.25 * sp.face, z + sp.face * 5, 4.6, '#ffd093', 0.45);
   const cx = x + 1.3 * sp.face, cz = z - 1.5 * sp.face;
   if (sp.chimney && !sp.home) smokeAt({ x: cx, z: cz }, h + 2.5);

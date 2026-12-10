@@ -21,8 +21,10 @@ import { REDUCED, SMALL, TOUCH, V3 } from './core/utils.js'
 import { stepBubbles } from './effects/bubbles.js'
 import { stepParticles } from './effects/particles.js'
 import { buildSnow, stepSnow } from './effects/snow.js'
+import { stepDoors } from './interior/entrances.js'
 import { buildPets } from './interior/pets.js'
 import { buildInterior } from './interior/room.js'
+import { buildShopRoom } from './interior/shopRoom.js'
 import { arrivalLocked, buildTeleport, stepArrival } from './teleport/arrival.js'
 import { buildForest } from './terrain/forest.js'
 import { buildLandmass, buildRoads, buildSea } from './terrain/ground.js'
@@ -104,6 +106,7 @@ function buildEverything(stageEl, renderer) {
   buildHeadMarker();
   bindWalkZoom();
   walkParkAt(...SPAWNS.downtown, Math.PI);   // 角色一開始就站在聖誕樹廣場，面向聖誕樹
+  buildShopRoom();
 }
 
 const loop = { last: 0, t: 0, area: 0, frames: 0, sum: 0 };
@@ -127,7 +130,8 @@ function frame(now) {
     stepRide();
   } else {
     if (!inside) stepCameraMove(dt);
-    if (walk.on && state.mode === 'world' && !arrivalLocked()) stepWalk(dt, t);   // 傳送動畫演完才交還角色
+    if (walk.on && (state.mode === 'world' || walk.room) && !arrivalLocked()) stepWalk(dt, t);   // 傳送動畫演完才交還角色
+    stepDoors(dt);
     controls.update();
     if (state.mode === 'world') {
       clampTarget();

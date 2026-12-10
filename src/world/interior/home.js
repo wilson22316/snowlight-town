@@ -9,9 +9,10 @@ import { pickables, proxyBox } from '../core/pickables.js'
 import { save, state } from '../core/state.js'
 import { THREE } from '../core/three.js'
 import { insideUpdaters } from '../core/updaters.js'
-import { TAU, V3, clamp, lerp } from '../core/utils.js'
+import { TAU, V3, clamp, lerp, rand } from '../core/utils.js'
 import { burst } from '../effects/particles.js'
 import { toast } from '../ui.js'
+import { walk } from '../walk/walker.js'
 import { tierRadius } from '../zones/downtown/plaza.js'
 import { speciesTiers, treeModel } from '../zones/farm.js'
 import { renderHomeHud } from './homeHud.js'
@@ -94,9 +95,17 @@ export function addOrnament(type, hf, a) {
 export function hangOrnament(hit) {
   if (santaVisit.active) { placeGift(); return; }
   if (!hit) return;
-  const { H } = home.treeInfo, p = hit.point, hf = (p.y - TREE_POS.base) / H;
-  if (hf < 0.14) { toast('樹幹掛不住，往上面的樹枝點吧。'); return; }
-  const a = Math.atan2(p.z - TREE_POS.z, p.x - TREE_POS.x);
+  const { H } = home.treeInfo;
+  let p = hit.point, hf, a;
+  if (p) {
+    hf = (p.y - TREE_POS.base) / H;
+    if (hf < 0.14) { toast('樹幹掛不住，往上面的樹枝點吧。'); return; }
+    a = Math.atan2(p.z - TREE_POS.z, p.x - TREE_POS.x);
+  } else {   // 走到樹旁按互動鈕：掛在面向角色的那一側，高度隨機
+    hf = rand(0.2, 0.85);
+    a = Math.atan2(walk.z - TREE_POS.z, walk.x - TREE_POS.x) + rand(-0.6, 0.6);
+    p = V3(TREE_POS.x + Math.cos(a), TREE_POS.base + hf * H, TREE_POS.z + Math.sin(a));
+  }
   if (!addOrnament(home.sel, hf, a)) return;
   rebuildOrnaments(); save(); renderHomeHud();
   burst(home.scene, p, { color: '#fff1b8', count: 12, speed: 1.2, size: 0.22, life: 0.8, gravity: 0.6 });

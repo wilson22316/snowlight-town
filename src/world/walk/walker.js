@@ -31,7 +31,8 @@ export const walk = {
   prints: null, printT: 0, printSide: 1,
   lean: 0, look: 0,
   camWant: 0, camLast: 0, camPull: 0, camSync: true,  // 鏡頭：想要的距離（滾輪縮放會改它）、上一幀實際距離、被牆擋住而縮短的量
-  close: false          // 鏡頭貼得太近（被牆或樹擋住）時，人物先藏起來
+  close: false,         // 鏡頭貼得太近（被牆或樹擋住）時，人物先藏起來
+  room: null            // 走進屋裡了：interior/entrances.js 的 rooms.home 或 rooms.shop
 };
 export const walkP = { x: 0, z: 0 }, wGoal = V3(), gRay = new THREE.Raycaster(), gNdc = new THREE.Vector2(), gPlane = new THREE.Plane(), gHit = V3(), sV = V3(), sS = V3();
 

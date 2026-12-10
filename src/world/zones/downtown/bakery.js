@@ -47,7 +47,7 @@ BAKERY.ry = facing(BAKERY.x, BAKERY.z);
 export const breadSpots = [];
 export function buildBakery(g) {
   const { x, z, ry, w, h, d } = BAKERY;
-  const s = shop(g, { x, z, ry, w, h, d, wall: '#c98a55', roof: '#6d3b2c', name: '百種麵包店', awning: ['#e0912f', '#fff2d8'], doorX: 4.45, window: false });
+  const s = shop(g, { key: 'bakery', x, z, ry, w, h, d, wall: '#c98a55', roof: '#6d3b2c', name: '百種麵包店', awning: ['#e0912f', '#fff2d8'], doorX: 4.45, window: false });
   windowFrame(s, -2.8, 1.7, d / 2, 3.2, 1.65, '#ffe0a2');
   windowFrame(s, 1.3, 1.7, d / 2, 3.2, 1.65, '#ffe0a2');
   for (let k = -3; k <= 3; k++) {

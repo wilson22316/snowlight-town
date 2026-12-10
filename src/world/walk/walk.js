@@ -21,10 +21,9 @@ import { modalOpen, toast } from '../ui.js'
 import { BAKERY } from '../zones/downtown/bakery.js'
 import { POST } from '../zones/downtown/postOffice.js'
 import { CABIN } from '../zones/lake.js'
-import { HOUSE_SPECS } from '../zones/residential.js'
 import { mountainH } from '../zones/ski.js'
-import { CAM_MAX, followWalker, popIn, walkCamTo, walkCameraFit, walkLimits, walkPlace, walkSnapCamera } from './walkCamera.js'
-import { freeSpot, landOf, walkCollide } from './walkCollide.js'
+import { CAM_MAX, followRoom, followWalker, popIn, walkCamTo, walkCameraFit, walkLimits, walkPlace, walkSnapCamera } from './walkCamera.js'
+import { freeSpot, groundAt, landOf, roomCollide, walkCollide } from './walkCollide.js'
 import { PADS, applyWalker, buildWalker, dropPrint, gHit, gNdc, gPlane, gRay, placeWalker, sS, sV, walk, walkModel } from './walker.js'
 
 /* ---- 人物視角與鳥瞰、暫停與接著走 ---- */
@@ -71,7 +70,7 @@ export function walkLeave() {
 }
 /* 鳥瞰：角色留在原地，鏡頭升上去（quiet：鏡頭不動） */
 export function walkEnd(o = {}) {
-  if (!walk.on || state.busy) return;
+  if (!walk.on || state.busy || walk.room) return;
   walk.on = false; walk.parked = true; walk.near = null; walk.exitAt = null;
   walkStickReset();
   if (walk.mark) walk.mark.visible = false;
@@ -134,12 +133,6 @@ export function walkNoteExit(v) {
   const side = v.key === 'car' ? 2.5 : 2.7, fwd = v.key === 'car' ? 0 : v.key === 'sled' ? -1.7 : -0.4;
   walk.exitAt = { x: p.x - cos * side + sin * fwd, z: p.z + sin * side + cos * fwd, h: p.h, delay: v.key === 'sleigh' && v.alt > 0.05 ? 1.3 : 0 };
 }
-/* 進家門：離開時站在門階前面 */
-export function walkNoteHome() {
-  const h = HOUSE_SPECS.find(s => s.home);
-  const heading = h.face > 0 ? 0 : Math.PI;
-  walk.exitAt = { x: h.x + 1.25 * h.face, z: h.z + 5.6 * h.face, h: heading, delay: 0, cam: heading + Math.PI / 2 };   // 鏡頭從街道的側面看，不會被自家房子擋住
-}
 /* 地圖、地名標籤：在步行時是「傳送」。人會站在各地點的落腳點（被擋住就找最近的空位） */
 export const SPAWNS = {
   town: [0, 11.5], downtown: [0, 11.5], gingerbread: [40.3, -35], residential: [-55, -6], home: [-56.95, -7.6], farm: [27, 40.75], ski: [3, -41], park: [52, -1],
@@ -187,23 +180,23 @@ export async function walkTeleport(key) {
 /* ---- 靠近可以互動的東西 ---- */
 export function walkScan() {
   let best = null, bd = Infinity;
-  const ax = walk.x, az = walk.z, ay = walk.y + 0.9, boxGeo = GEO.box();
-  pickables.world.forEach(m => {
+  const sc = walk.room ? walk.room.scale : 1, ax = walk.x, az = walk.z, ay = walk.y + 0.9 * sc, boxGeo = GEO.box();
+  pickables[walk.room ? walk.room.pick : 'world'].forEach(m => {
     const u = m.userData;
-    if (u.xray || u.quiet || !shownInScene(m)) return;
+    if ((u.xray && !walk.room) || u.quiet || !shownInScene(m)) return;   // 屋裡的小貓、小狗是 xray，也要走得近
     m.getWorldScale(sS);
     let d;
     if (m.geometry === boxGeo) {
       sV.set(ax, ay, az);
       m.worldToLocal(sV);
-      if (Math.max(Math.abs(sV.y) - 0.5, 0) * sS.y > 2.5) return;
+      if (Math.max(Math.abs(sV.y) - 0.5, 0) * sS.y > 2.5 * sc) return;
       d = Math.hypot(Math.max(Math.abs(sV.x) - 0.5, 0) * sS.x, Math.max(Math.abs(sV.z) - 0.5, 0) * sS.z);
     } else {
       m.getWorldPosition(sV);
-      if (Math.abs(sV.y - ay) > 4.5) return;
+      if (Math.abs(sV.y - ay) > 4.5 * sc) return;
       d = Math.max(0, Math.hypot(sV.x - ax, sV.z - az) - sS.x);
     }
-    if (d <= (u.reach || WALK.reach) && d < bd) { bd = d; best = m; }
+    if (d <= (u.reach || WALK.reach) * sc && d < bd) { bd = d; best = m; }
   });
   walk.near = best;
   const label = !best || state.busy ? null : (TOUCH ? '' : 'E　') + (best.userData.use || best.userData.tip);
@@ -211,17 +204,25 @@ export function walkScan() {
   return best;
 }
 export function walkUse() {
-  if (!walk.on || state.mode !== 'world' || state.busy || walk.appear > 0 || modalOpen()) return;
+  if (!walk.on || (state.mode !== 'world' && !walk.room) || state.busy || walk.appear > 0 || modalOpen()) return;
   const m = walkScan();
   if (!m) { toast('附近沒有可以互動的東西，走近一點試試。'); return; }
   m.userData.action({ object: m }, null);
 }
 /* 點地面：走過去 */
 export function walkTapGround(cx, cy) {
-  if (!walk.on || state.busy || walk.appear > 0 || camMove) return;
+  if (!walk.on || state.busy || walk.appear > 0 || (camMove && !walk.room)) return;
   const rect = renderer.domElement.getBoundingClientRect();
   gNdc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
   gRay.setFromCamera(gNdc, camera);
+  if (walk.room) {   // 屋裡：地板是平的，點在牆裡面才走
+    const b = walk.room.bounds;
+    gPlane.set(UP, 0);
+    if (!gRay.ray.intersectPlane(gPlane, gHit) || gHit.x < b.x0 || gHit.x > b.x1 || gHit.z < b.z0 || gHit.z > b.z1) return;
+    walk.goal = { x: gHit.x, z: gHit.z };
+    walk.goalT = 0; walk.goalD = Infinity; walk.tries = 0; walk.detour = 0;
+    return;
+  }
   let y = walk.y;
   for (let i = 0; i < 3; i++) {
     gPlane.set(UP, -y);
@@ -237,7 +238,7 @@ export function walkTapGround(cx, cy) {
 
 /* ---- 每一幀 ---- */
 export function stepWalk(dt, t) {
-  if (!walk.on || state.mode !== 'world') return;
+  if (!walk.on || (state.mode !== 'world' && !walk.room)) return;
   if (walk.appear > 0) {
     walk.appear -= dt;
     if (walk.appear <= 0) { walk.appear = 0; walk.shown = true; applyWalker(); placeWalker(); popIn(); }
@@ -252,11 +253,12 @@ export function stepWalk(dt, t) {
     else if (walk.stick.x || walk.stick.z) { ix = walk.stick.x; iz = walk.stick.z; manual = true; }
   }
   let run = !!input.sink, want = 0, mx = 0, mz = 0;
+  const sc = walk.room ? walk.room.scale : 1;   // 屋裡角色放大，走路也跟著快一點
   if (manual) {
     walk.goal = null;
     const fx0 = controls.target.x - camera.position.x, fz0 = controls.target.z - camera.position.z, fl = Math.hypot(fx0, fz0) || 1, fx = fx0 / fl, fz = fz0 / fl;
     mx = fx * iz - fz * ix; mz = fz * iz + fx * ix;        // 鏡頭的右邊是 (-fz, fx)
-    want = (run ? WALK.run : WALK.speed) * Math.min(1, Math.hypot(ix, iz));
+    want = (run ? WALK.run : WALK.speed) * sc * Math.min(1, Math.hypot(ix, iz));
   } else if (walk.goal && !locked) {
     const gx = walk.goal.x - walk.x, gz = walk.goal.z - walk.z, d = Math.hypot(gx, gz);
     if (d < 0.4) walk.goal = null;
@@ -269,7 +271,7 @@ export function stepWalk(dt, t) {
         if (walk.detour <= 0) { walk.goalD = d; walk.goalT = 0; }
       }
       run = run || d > 16;
-      want = (run ? WALK.run : WALK.speed) * Math.min(1, d / 1.2 + 0.25);   // 快到了就減速
+      want = (run ? WALK.run : WALK.speed) * sc * Math.min(1, d / 1.2 + 0.25);   // 快到了就減速
       if (walk.detour <= 0) {
         walk.goalT += dt;
         if (walk.goalT > 0.7) {
@@ -293,15 +295,15 @@ export function stepWalk(dt, t) {
   let moved = 0;
   if (walk.speed > 0.01) {
     let sp = walk.speed;
-    const rise = mountainH(walk.x + walk.dir.x * 0.8, walk.z + walk.dir.z * 0.8) - walk.y;
+    const rise = groundAt(walk.x + walk.dir.x * 0.8, walk.z + walk.dir.z * 0.8) - walk.y;
     if (rise > 0) sp *= clamp(1 - rise * 0.5, 0.35, 1);          // 上坡變慢
     const dist = sp * dt, n = Math.max(1, Math.ceil(dist / 0.3), 1), sx = walk.x, sz = walk.z;
     for (let i = 0; i < n; i++) {
-      const c = walkCollide(walk.x + (walk.dir.x * dist) / n, walk.z + (walk.dir.z * dist) / n);
+      const nx = walk.x + (walk.dir.x * dist) / n, nz = walk.z + (walk.dir.z * dist) / n, c = walk.room ? roomCollide(nx, nz) : walkCollide(nx, nz);
       walk.x = c.x; walk.z = c.z;
     }
     moved = Math.hypot(walk.x - sx, walk.z - sz);
-    walk.y = mountainH(walk.x, walk.z);
+    walk.y = groundAt(walk.x, walk.z);
   }
   /* 跳 */
   if (!locked && input.rise && walk.jy === 0 && walk.vy === 0) walk.vy = WALK.jump;
@@ -313,13 +315,13 @@ export function stepWalk(dt, t) {
   const air = walk.jy > 0.03;
   /* 動作 */
   walk.phase += moved * 3.1;
-  const k = clamp(walk.speed / WALK.run, 0, 1);
-  walkPose(p, walk.phase, air ? 0 : clamp(walk.speed / 2.2, 0, 1) * (0.5 + k * 0.45));
+  const k = clamp(walk.speed / (WALK.run * sc), 0, 1);
+  walkPose(p, walk.phase / sc, air ? 0 : clamp(walk.speed / (2.2 * sc), 0, 1) * (0.5 + k * 0.45));
   if (air) { p.legs[0].rotation.x = 0.5; p.legs[1].rotation.x = -0.35; }
   p.arms.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.z += ((air ? s * 2.5 : s * 0.14) - a.rotation.z) * Math.min(1, dt * 16); });
   const bob = moved > 0 && !air ? Math.abs(Math.sin(walk.phase)) * 0.06 * (0.6 + k) : 0;
   p.body.position.y += (bob - p.body.position.y) * Math.min(1, dt * 20);
-  walk.lean += ((walk.speed > WALK.speed + 1 ? 0.2 : walk.speed > 1 ? 0.06 : 0) - walk.lean) * Math.min(1, dt * 8);
+  walk.lean += ((walk.speed > (WALK.speed + 1) * sc ? 0.2 : walk.speed > 1 ? 0.06 : 0) - walk.lean) * Math.min(1, dt * 8);
   p.body.rotation.x = walk.lean;
   walk.look += ((walk.speed < 0.3 ? Math.sin(t * 0.7) * 0.2 : 0) - walk.look) * Math.min(1, dt * 4);
   p.torso.rotation.y = walk.look;
@@ -328,15 +330,16 @@ export function stepWalk(dt, t) {
   walk.printT += moved;
   if (walk.printT > 0.75) {
     walk.printT = 0;
-    if (!air && walk.y < 0.05 && Math.hypot(walk.x, walk.z) > 12.9 && distToRoad(walk.x, walk.z) > 2.7) dropPrint();
+    if (!walk.room && !air && walk.y < 0.05 && Math.hypot(walk.x, walk.z) > 12.9 && distToRoad(walk.x, walk.z) > 2.7) dropPrint();
   }
   /* 點地面的目標記號 */
   walk.mark.visible = !!walk.goal;
   if (walk.goal) {
-    walk.mark.position.set(walk.goal.x, mountainH(walk.goal.x, walk.goal.z) + 0.08, walk.goal.z);
+    walk.mark.position.set(walk.goal.x, groundAt(walk.goal.x, walk.goal.z) + 0.08, walk.goal.z);
     walk.mark.scale.setScalar(1 + Math.sin(t * 6) * 0.12);
   }
-  if (camMove) walk.camSync = true;
+  if (walk.room) followRoom(dt);
+  else if (camMove) walk.camSync = true;
   else { followWalker(dt); walkCameraFit(dt); }
   walk.scanT -= dt;
   if (walk.scanT <= 0) { walk.scanT = 0.2; walkScan(); }

@@ -7,6 +7,7 @@ import { controls } from '../core/stage.js'
 import { hud, save, state } from '../core/state.js'
 import { V3 } from '../core/utils.js'
 import { enterHome } from '../interior/doors.js'
+import { leaveRoom } from '../interior/entrances.js'
 import { homeAction, selectOrnament } from '../interior/homeHud.js'
 import { openBakery, openHelp, openLetter, openLetterHistory, openMap, openTreeCard, toast } from '../ui.js'
 import { drive, exitDrive, setAuto, startDrive } from '../vehicles/drive.js'
@@ -43,6 +44,7 @@ export const commands = {
   /* 地點列、地名標籤、地圖上的地名 */
   goToArea: key => goToArea(key),
   teleportTo: key => teleportTo(key),
+  leaveRoom: () => leaveRoom(),
   /* 情境卡的按鈕 */
   runCard: (cmd, args = []) => { if (!state.busy && CARD[cmd]) CARD[cmd](...args); },
   /* 下方的角色與交通工具 */

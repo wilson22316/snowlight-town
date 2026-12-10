@@ -1,7 +1,8 @@
 // 室內：客廳、壁爐、聖誕大餐
+import { roomConfig } from '../../config/rooms.js'
 import { SHAPE_TINT } from '../../data/breads.js'
 import { bake } from '../build/bake.js'
-import { GIFT_COLORS, LIGHT_COLORS, giftBox, lightString, wreath } from '../build/props.js'
+import { GIFT_COLORS, LIGHT_COLORS, giftBox, keepBaked, lightString, wreath } from '../build/props.js'
 import { ball, box, cone, cyl, grp, lum, put, ring } from '../build/shapes.js'
 import { glowSprite, sign } from '../build/textures.js'
 import { makeSnowman } from '../characters/figures.js'
@@ -14,7 +15,9 @@ import { burst } from '../effects/particles.js'
 import { toast } from '../ui.js'
 import { breadModel } from '../zones/downtown/bakery.js'
 import { exitHome } from './doors.js'
+import { addRoom } from './entrances.js'
 import { HOME_VARIANT, TREE_POS, candle, home, rebuildHomeTree, windowView } from './home.js'
+import { pets } from './pets.js'
 import { santaCookie, santaVisit } from './santaVisit.js'
 
 export function buildInterior() {
@@ -168,14 +171,7 @@ export function buildInterior() {
     while (x < 0.95) { const w = 0.12 + ((i * 7) % 5) * 0.025, h = 0.48 + ((i * 3) % 4) * 0.07; box(shelf, w, h, 0.46, GIFT_COLORS[i % 6], x + w / 2, y + 0.05 + h / 2, 0.02); x += w + 0.025; i++; }
   });
   makeSnowman(shelf, 0.4, 0.05, 0.2, 0).position.y = 3.55;
-  const door2 = grp(g, 8.94, 0, -2.9, -Math.PI / 2);
-  box(door2, 2.0, 3.7, 0.1, '#f7eeda', 0, 1.85, 0.03);
-  box(door2, 1.72, 3.52, 0.14, '#6b3527', 0, 1.76, 0.06);
-  [0.95, 2.45].forEach(y => box(door2, 1.2, 1.05, 0.05, '#7d4331', 0, y, 0.15));
-  ball(door2, 0.11, lum('#ffd257'), 0.6, 1.7, 0.22);
-  wreath(door2, 0, 2.75, 0.24, 1.5);
-  sign(door2, '出門', 0, 4.15, 0.14, 1.3, 0.55, { bg: '#2f6a46' });
-  proxyBox('inside', sc, 0.5, 3.7, 2.0, 8.8, 1.85, -2.9, '出門', () => exitHome());
+  const exit = exitDoor(sc, g, 8.94, -2.9, 'inside', () => exitHome());
 
   /* 沙發與點心桌 */
   const sofa = grp(g, 7.2, 0, 1.7, -Math.PI / 2);
@@ -203,6 +199,40 @@ export function buildInterior() {
   bake(home.gifts);
   bake(g);
   rebuildHomeTree();
+  /* 走路時的牆和家具（軸對齊的方框、圓） */
+  addRoom('home', {
+    scene: sc, pick: 'inside', scale: roomConfig.scale, door: exit,
+    bounds: { x0: -9, x1: 9, z0: -6, z1: 5.6 },
+    boxes: [
+      { x: -3.2, z: -4.9, hw: 2.3, hd: 1.15 },   // 壁爐
+      { x: -4.4, z: 1.9, hw: 2.0, hd: 2.0 },     // 餐桌和椅子
+      { x: -8.6, z: 3.2, hw: 0.45, hd: 1.35 },   // 書櫃
+      { x: 7.25, z: 1.7, hw: 0.9, hd: 2.15 },    // 沙發
+      { x: 2.75, z: -2.05, hw: 1.8, hd: 0.6 },   // 樹下的禮物
+    ],
+    circles: () => [
+      { x: TREE_POS.x, z: TREE_POS.z, r: 1.4 },  // 聖誕樹
+      { x: 6.1, z: -4.9, r: 0.65 },              // 點心桌
+      { x: pets.cat.m.root.position.x, z: pets.cat.m.root.position.z, r: 0.4 },
+      { x: pets.dog.m.root.position.x, z: pets.dog.m.root.position.z, r: 0.55 },
+    ],
+    greet: () => toast('歡迎回家！走到聖誕樹、小貓、小狗旁邊互動，或直接點它們。'),
+  });
+}
+/* 屋裡的門（右邊的牆上）：門板往屋裡拉開，門後是外面的夜色。我的家和店裡都用這個 */
+export function exitDoor(sc, g, x, z, pick, onExit) {
+  const d = grp(g, x, 0, z, -Math.PI / 2);
+  box(d, 2.0, 3.7, 0.1, '#f7eeda', 0, 1.85, 0.03);
+  box(d, 1.62, 3.44, 0.04, lum('#2c3a72'), 0, 1.74, 0.095);
+  const pivot = grp(d, -0.86, 0, 0.06);
+  box(pivot, 1.72, 3.52, 0.14, '#6b3527', 0.86, 1.76, 0);
+  [0.95, 2.45].forEach(y => box(pivot, 1.2, 1.05, 0.05, '#7d4331', 0.86, y, 0.09));
+  ball(pivot, 0.11, lum('#ffd257'), 1.46, 1.7, 0.16);
+  wreath(pivot, 0.86, 2.75, 0.18, 1.5);
+  keepBaked(pivot);
+  sign(d, '出門', 0, 4.15, 0.14, 1.3, 0.55, { bg: '#2f6a46' });
+  proxyBox(pick, sc, 0.5, 3.7, 2.0, x - 0.14, 1.85, z, '出門', onExit);
+  return { x, z, nx: -1, nz: 0, pivot, open: 0, depth: 0.8 };   // n：從屋裡走過來的方向
 }
 export function eatCookie() {
   if (santaVisit.active) { santaCookie(); return; }

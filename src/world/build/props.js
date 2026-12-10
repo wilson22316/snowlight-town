@@ -2,6 +2,7 @@
 import { addCircle, addRect, spill } from '../core/colliders.js'
 import { scene } from '../core/stage.js'
 import { V3, lerp } from '../core/utils.js'
+import { bake } from './bake.js'
 import { ball, box, cone, cyl, grp, lum, ring } from './shapes.js'
 import { glowSprite } from './textures.js'
 
@@ -29,6 +30,22 @@ export function door(p, x, z, color = '#6b3527') {
   box(p, 1.16, 2.22, 0.12, color, x, 1.11, z + 0.05);
   ball(p, 0.07, lum('#ffd257'), x + 0.38, 1.05, z + 0.14);
   wreath(p, x, 1.7, z + 0.15);
+}
+/* 會開的門（走得進去的店）：門板、門把、花圈放在門軸（左邊）的群組裡另外合併，不跟房子一起合併，才能轉。
+   門後放一片暖色燈光，門往屋裡打開時看得到 */
+export function swingDoor(p, x, z, color = '#6b3527') {
+  box(p, 1.38, 2.38, 0.1, '#f1e8d6', x, 1.19, z + 0.02);
+  box(p, 1.1, 2.18, 0.04, lum('#ffcf8a'), x, 1.1, z + 0.08);
+  const pivot = grp(p, x - 0.58, 0, z + 0.05);
+  box(pivot, 1.16, 2.22, 0.12, color, 0.58, 1.11, 0);
+  ball(pivot, 0.07, lum('#ffd257'), 0.96, 1.05, 0.09);
+  wreath(pivot, 0.58, 1.7, 0.1);
+  return keepBaked(pivot);
+}
+/* 合併一個會動的群組，並標記成不要再被外面的群組合併 */
+export function keepBaked(g) {
+  bake(g).children.forEach(m => { m.userData.keep = true; });
+  return g;
 }
 export const LIGHT_COLORS = ['#ff5a6a', '#ffd257', '#5fe08c', '#6fb4ff'];
 export function lamp(g, x, z, y = 0) {

@@ -32,7 +32,7 @@ const hud = useHudStore()
       <DriveBar v-show="game.mode === 'drive'" />
       <WalkBar v-show="hud.walking" />
       <RideBar v-show="game.mode === 'ride'" />
-      <HomeBar v-show="game.mode === 'inside'" />
+      <HomeBar v-if="game.mode === 'inside' && !hud.walking" />
     </div>
   </div>
 

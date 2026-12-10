@@ -21,7 +21,7 @@ export function bindKeys() {
     }
     if (e.code === 'KeyM' && state.mode !== 'inside') { openMap(); return; }
     if (e.code === 'KeyB' && state.mode === 'world') { if (walk.on) walkEnd(); else walkStart(); return; }   // 鳥瞰／回到人物
-    const walking = walk.on && state.mode === 'world';
+    const walking = walk.on && (state.mode === 'world' || !!walk.room);
     if (state.mode !== 'drive' && !walking) return;
     if (e.code === 'KeyE') { if (walking) walkUse(); else exitDrive(); return; }
     const k = KEYMAP[e.code];

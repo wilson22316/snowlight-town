@@ -1,11 +1,12 @@
 // 市中心：商店街
-import { GIFT_COLORS, LIGHT_COLORS, door, lamp, lightString, windowFrame } from '../../build/props.js'
+import { GIFT_COLORS, LIGHT_COLORS, door, lamp, lightString, swingDoor, windowFrame } from '../../build/props.js'
 import { ball, box, cyl, grp, lum, snowRoof } from '../../build/shapes.js'
 import { sign } from '../../build/textures.js'
 import { makePerson } from '../../characters/person.js'
 import { addRect, spill, toWorld } from '../../core/colliders.js'
 import { proxyBox } from '../../core/pickables.js'
 import { scene } from '../../core/stage.js'
+import { addEntrance } from '../../interior/entrances.js'
 import { toast } from '../../ui.js'
 
 /* ---- 商店 ---- */
@@ -20,7 +21,10 @@ export function shop(g, o) {
   box(s, 0.08, 0.9, 0.05, '#6a4a3a', 0, h + 0.82, d / 2 + 0.44);
   box(s, 0.72, 2.0, 0.72, '#8f4c45', -w * 0.27, h + 1.75, -d * 0.2);
   box(s, 0.92, 0.2, 0.92, '#eef3ff', -w * 0.27, h + 2.82, -d * 0.2);
-  door(s, doorX, d / 2);
+  if (o.key) {   // 走得進去的店：門會開
+    const pivot = swingDoor(s, doorX, d / 2), c = toWorld(x, z, ry, doorX, d / 2);
+    addEntrance({ key: o.key, x: c.x, z: c.z, ry, pivot });
+  } else door(s, doorX, d / 2);
   if (o.window !== false) {
     const l = -w / 2 + 0.45, r = doorX - 0.98, ww = r - l, cx = (l + r) / 2;
     windowFrame(s, cx, 1.55, d / 2, ww, 1.65);
@@ -51,11 +55,11 @@ export function shop(g, o) {
 export const facing = (x, z) => Math.atan2(-x, -z);
 export function buildShops(g) {
   const list = [
-    { x: 0, z: -21.5, ry: 0, w: 8, wall: '#3f6f8f', roof: '#a33a46', name: '玩具店', say: '玩具店裡傳出發條火車的聲音。' },
-    { x: -22.3, z: 3.2, ry: Math.PI / 2, w: 6.4, wall: '#a9785a', roof: '#4a5b86', name: '暖爐咖啡館', say: '熱可可上面加了三顆棉花糖。' },
-    { x: -17.2, z: 16.4, ry: facing(-17.2, 16.4), w: 6.2, wall: '#7a8f6a', roof: '#6b3a58', name: '冬青花店', say: '聖誕紅今天開得特別好。', goods: ['#d63a4c', '#2f8a5c', '#f4ecdc'] },
-    { x: 22.3, z: 3.2, ry: -Math.PI / 2, w: 6.4, wall: '#7c4a46', roof: '#335f55', name: '巧克力工坊', say: '整條街都是可可香。', goods: ['#6b3a24', '#a8683a', '#f3d9a8'] },
-    { x: 17.2, z: 16.4, ry: facing(17.2, 16.4), w: 6.2, wall: '#5b5a93', roof: '#8a3d3d', name: '雪夜書店', say: '櫥窗擺著今年的聖誕故事書。' }
+    { key: 'toy', x: 0, z: -21.5, ry: 0, w: 8, wall: '#3f6f8f', roof: '#a33a46', name: '玩具店', say: '玩具店裡傳出發條火車的聲音。' },
+    { key: 'cafe', x: -22.3, z: 3.2, ry: Math.PI / 2, w: 6.4, wall: '#a9785a', roof: '#4a5b86', name: '暖爐咖啡館', say: '熱可可上面加了三顆棉花糖。' },
+    { key: 'florist', x: -17.2, z: 16.4, ry: facing(-17.2, 16.4), w: 6.2, wall: '#7a8f6a', roof: '#6b3a58', name: '冬青花店', say: '聖誕紅今天開得特別好。', goods: ['#d63a4c', '#2f8a5c', '#f4ecdc'] },
+    { key: 'chocolate', x: 22.3, z: 3.2, ry: -Math.PI / 2, w: 6.4, wall: '#7c4a46', roof: '#335f55', name: '巧克力工坊', say: '整條街都是可可香。', goods: ['#6b3a24', '#a8683a', '#f3d9a8'] },
+    { key: 'books', x: 17.2, z: 16.4, ry: facing(17.2, 16.4), w: 6.2, wall: '#5b5a93', roof: '#8a3d3d', name: '雪夜書店', say: '櫥窗擺著今年的聖誕故事書。' }
   ];
   list.forEach(o => {
     const h = 5;

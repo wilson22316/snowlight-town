@@ -15,7 +15,7 @@ import { applyLens, moveCamera, portraitScale } from './camera.js'
 export let currentArea = null;
 export function updateWhere() {
   const a = AREAS.find(v => v.key === currentArea) || AREAS[0];
-  hud.where = state.mode === 'drive' ? `駕駛中：${drive.v.name}` : state.mode === 'inside' ? (santaVisit.active ? santaVisit.target.variant.title : '我的家') : state.mode === 'ride' ? '遊玩中' : walk.on ? `步行中・${a.name}` : a.name;
+  hud.where = state.mode === 'drive' ? `駕駛中：${drive.v.name}` : state.mode === 'inside' ? (santaVisit.active ? santaVisit.target.variant.title : walk.room ? walk.room.title : '我的家') : state.mode === 'ride' ? '遊玩中' : walk.on ? `步行中・${a.name}` : a.name;
 }
 export function selectArea(key) {
   const a = AREAS.find(v => v.key === key);
@@ -55,12 +55,13 @@ export function teleportTo(key) {
 }
 /* 依目前的模式顯示對應的操作列（步行是戶外模式裡的一種操控方式，有自己的操作列） */
 export function syncHud() {
-  const mode = state.mode, walking = mode === 'world' && walk.on;
+  const mode = state.mode, walking = walk.on && (mode === 'world' || (mode === 'inside' && !!walk.room));
   hud.walking = walking;   // 各操作列、地名標籤、自動旋轉與地圖按鈕由介面照著 mode 與 walking 顯示
+  hud.room = mode === 'inside' && walk.room ? walk.room.key : null;   // 走進去的是我的家（home）還是哪一間店
 }
 export function setMode(mode) {
-  /* 步行時上車、搭設施或進屋：先收起角色；回到戶外（world）就接著走 */
-  if (mode !== 'world' && (walk.on || walk.parked)) walkSuspend();
+  /* 步行時上車、搭設施：先收起角色；回到戶外（world）就接著走。走進屋裡（walk.room）時角色跟著進去 */
+  if (mode !== 'world' && (walk.on || walk.parked) && !walk.room) walkSuspend();
   state.mode = mode;
   if (mode === 'world' && walk.resume) walkResume();
   syncHud();

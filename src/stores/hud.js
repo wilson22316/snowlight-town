@@ -17,7 +17,8 @@ export const useHudStore = defineStore('hud', {
     view: { w: 1, h: 1 }, // 3D 畫面大小（CSS 像素）
     where: '全鎮鳥瞰', // 鎮名下面的位置文字
     area: 'town', // 目前的地點（data/places.js 的 key），情境卡與地點列照著顯示
-    walking: false, // 正在步行（戶外模式裡的一種操控方式）
+    walking: false, // 正在步行（戶外，或走進屋裡）
+    room: null, // 走進去的屋裡：'home'（我的家）或店的 key（data/shops.js），不在屋裡是 null
     spin: false, // 自動旋轉
     toast: null, // 畫面上方的短訊息 { text, id }
     fade: false, // 轉場黑幕

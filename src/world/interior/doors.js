@@ -1,8 +1,7 @@
 // 進出屋子
 import { ORNAMENTS } from '../../data/ornaments.js'
 import { SPECIES } from '../../data/trees.js'
-import { stopRide } from '../activities/ride.js'
-import { clearCameraTween, setInsideCamera, setOutsideLimits } from '../control/camera.js'
+import { setInsideCamera, setOutsideLimits } from '../control/camera.js'
 import { setMode } from '../control/modes.js'
 import { scene, setActiveScene } from '../core/stage.js'
 import { hud, state } from '../core/state.js'
@@ -10,9 +9,9 @@ import { wait } from '../core/tween.js'
 import { pick, rand } from '../core/utils.js'
 import { clearBubbles } from '../effects/bubbles.js'
 import { toast } from '../ui.js'
-import { exitDrive, restoreCamera, saveCamera } from '../vehicles/drive.js'
-import { walkNoteHome } from '../walk/walk.js'
+import { restoreCamera, saveCamera } from '../vehicles/drive.js'
 import { walk } from '../walk/walker.js'
+import { enterRoom, leaveRoom } from './entrances.js'
 import { HOME_VARIANT, home, rebuildHomeTree } from './home.js'
 import { pets } from './pets.js'
 import { santaVisit } from './santaVisit.js'
@@ -42,12 +41,12 @@ export function applyVariant(v, isSanta) {
   } : null;
   rebuildHomeTree();
 }
-export function goInside() {
+export function goInside(sc = home.scene) {
   outsideCam = saveCamera();
   outsideMode = state.mode;
   clearBubbles();
-  setActiveScene(home.scene);
-  setInsideCamera();
+  setActiveScene(sc);
+  if (!walk.room) setInsideCamera();   // 走進屋裡時的鏡頭由 enterRoom 設定
   setMode('inside');
 }
 export function goOutside() {
@@ -57,21 +56,13 @@ export function goOutside() {
   restoreCamera(outsideCam);
   setMode(outsideMode);
 }
+/* 回家（情境卡、點房子、點頭上的標記）：角色站在屋裡的門邊，可以在家裡走動 */
 export function enterHome() {
-  if (state.busy || state.mode === 'inside') return;
-  if (state.mode === 'ride') stopRide();
-  if (state.mode === 'drive') { exitDrive(); }
-  clearCameraTween();
-  fadeThrough(() => {
-    santaVisit.active = false;
-    applyVariant(HOME_VARIANT, false);
-    if (walk.on || walk.parked) walkNoteHome();   // 出來就站在自家門階前
-    goInside();
-    toast('歡迎回家！點小貓、小狗、聖誕樹和蠟燭試試看。');
-  });
+  enterRoom('home');
 }
 export function exitHome() {
   if (state.busy || state.mode !== 'inside') return;
   if (santaVisit.active) { toast('聖誕老人要從煙囪離開喔，別走大門。'); return; }
+  if (walk.room) { leaveRoom(); return; }
   fadeThrough(() => goOutside());
 }

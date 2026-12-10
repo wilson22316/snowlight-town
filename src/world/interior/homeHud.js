@@ -3,6 +3,7 @@ import { ORNAMENTS } from '../../data/ornaments.js'
 import { SPECIES } from '../../data/trees.js'
 import { hud, state } from '../core/state.js'
 import { toast } from '../ui.js'
+import { walk } from '../walk/walker.js'
 import { exitHome } from './doors.js'
 import { clearOrnaments, hangRandom, home, toggleAllCandles, toggleTreeLights } from './home.js'
 import { playDog, pokeCat } from './pets.js'
@@ -36,12 +37,12 @@ export function selectOrnament(k) {
   if (!o) return;
   home.sel = o.k;
   renderHomeHud();
-  toast(`選了「${o.name}」，點聖誕樹掛上去。`);
+  toast(walk.room ? `選了「${o.name}」，走到聖誕樹旁邊掛上去。` : `選了「${o.name}」，點聖誕樹掛上去。`);
 }
 const btn = (id, label, cls = '', disabled = false) => ({ id, label, cls, disabled });
 
 export function renderHomeHud() {
-  if (state.mode !== 'inside') return;
+  if (state.mode !== 'inside' || (walk.room && walk.room.key !== 'home')) return;   // 在店裡不用
   const v = santaVisit;
   if (v.active) {
     hud.home = {
@@ -58,7 +59,8 @@ export function renderHomeHud() {
     return;
   }
   const n = state.ornaments.length, lit = state.candles.filter(Boolean).length, sp = SPECIES[state.tree.species] || SPECIES.nordmann;
-  const base = { title: '我的家', hint: `${sp.name}上掛了 ${n} 個吊飾，蠟燭亮著 ${lit}/6 支。選一種吊飾，再點聖誕樹。`, palette: true, sel: home.sel };
+  const walking = !!walk.room;   // 走路時：走到東西旁邊互動，小貓小狗不用按鈕
+  const base = { title: '我的家', hint: walking ? `${sp.name}上掛了 ${n} 個吊飾。選一種吊飾，走到聖誕樹旁邊互動，或直接點樹。` : `${sp.name}上掛了 ${n} 個吊飾，蠟燭亮著 ${lit}/6 支。選一種吊飾，再點聖誕樹。`, palette: true, sel: home.sel };
   if (confirmClear && n) {
     hud.home = { ...base, buttons: [btn('confirmClear', `確定拿掉這 ${n} 個吊飾`, 'primary'), btn('cancelClear', '先不要')] };
     return;
@@ -74,6 +76,6 @@ export function renderHomeHud() {
       btn('treeLights', state.treeLights ? '關彩燈' : '開彩燈'),
       btn('askClear', '清空吊飾', '', !n),
       btn('exit', '出門', 'primary')
-    ]
+    ].filter(b => !walking || (b.id !== 'pokeCat' && b.id !== 'playDog'))
   };
 }

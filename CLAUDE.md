@@ -24,7 +24,7 @@
   - world 拿 store 的方式：`main.js` 把 store 交給 `createWorld()`，world 內用 `core/state.js` 的 `state`（game）與 `hud`。
 - **THREE 只有一個入口**：world 一律從 `world/core/three.js` 拿 `THREE`，它在建立任何顏色之前就設好色彩管理，外觀才會和原檔一樣。
 - **建模順序不能亂動**：場景用固定種子的亂數（`makeRng(20261225)`）。`world/index.js` 的 `buildEverything()` 必須照原檔順序呼叫各區，換順序會讓樹、人、房子的位置和顏色全部改變。
-- **參數不寫死**：可以調整的數字放 `src/config/`，依用途分檔（目前有 `movement.js`、`vehicles.js`、`camera.js`、`teleport.js`、`render.js`）。建模用的幾何尺寸可以留在各模型檔。
+- **參數不寫死**：可以調整的數字放 `src/config/`，依用途分檔（目前有 `movement.js`、`vehicles.js`、`camera.js`、`teleport.js`、`render.js`、`rooms.js`）。建模用的幾何尺寸可以留在各模型檔。
 - **開發用調整面板**：開發模式（`import.meta.env.DEV`）時用 lil-gui 調 config 的數值；正式版不載入。主控台可用 `window.__snowlight` 查看場景。
 - **內容資料另外放**：地點、麵包、樹種、吊飾、回信範本放在 `src/data/`，程式一律用 `key` 指地點；地點列、3D 標籤、大地圖都讀 `data/places.js`。
 - **模型素材**：全部用程式生成（three.js 基本幾何組合）。

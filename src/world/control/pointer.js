@@ -16,7 +16,7 @@ export function pickAt(cx, cy, checkWalls) {
   const rect = renderer.domElement.getBoundingClientRect();
   ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const key = state.mode === 'inside' ? 'inside' : 'world';
+  const key = state.mode === 'inside' ? activeScene.userData.pick || 'inside' : 'world';   // 我的家是 inside，店裡是 shop
   const hits = ray.intersectObjects(pickables[key].filter(shownInScene), false);
   if (!hits.length) return null;
   if (!checkWalls) return hits[0];
@@ -63,7 +63,7 @@ export function bindPointer() {
     if (state.busy || state.mode === 'ride') return;
     const hit = pickAt(e.clientX, e.clientY, true);
     if (hit) hit.object.userData.action(hit, { x: e.clientX, y: e.clientY });
-    else if (walk.on && state.mode === 'world') walkTapGround(e.clientX, e.clientY);   // 步行中點空地：走過去
+    else if (walk.on && (state.mode === 'world' || walk.room)) walkTapGround(e.clientX, e.clientY);   // 步行中點空地：走過去
   };
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);

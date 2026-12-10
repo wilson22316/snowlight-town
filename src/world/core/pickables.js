@@ -4,7 +4,7 @@ import { scene } from './stage.js'
 import { THREE } from './three.js'
 
 /* 可點擊範圍（看不見的盒子或球） */
-export const pickables = { world: [], inside: [] };
+export const pickables = { world: [], inside: [], shop: [] };   // 戶外、我的家、店裡
 export const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 export function proxyBox(scene, parent, w, h, d, x, y, z, tip, action, o = {}) {
   const m = new THREE.Mesh(GEO.box(), proxyMat);

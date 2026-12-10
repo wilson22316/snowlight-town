@@ -5,6 +5,8 @@ import { TAU, clamp } from '../core/utils.js'
 import { ISLAND, coastR, islandR } from '../terrain/layout.js'
 import { drive, pushOut } from '../vehicles/drive.js'
 import { vehicles } from '../vehicles/vehicles.js'
+import { stoopH } from '../zones/residential.js'
+import { mountainH } from '../zones/ski.js'
 import { walk, walkP } from './walker.js'
 
 /* ---- 哪裡走得到 ---- */
@@ -59,6 +61,26 @@ export function clampLand(p) {
     const d = Math.hypot(p.x, p.z), lim = coastR(Math.atan2(p.z, p.x)) - 1.6;
     if (d > lim) { p.x *= lim / d; p.z *= lim / d; }
   }
+}
+/* 地面高度：屋裡是 0；戶外是山坡，或自家的門階 */
+export const groundAt = (x, z) => (walk.room ? 0 : Math.max(mountainH(x, z), stoopH(x, z)));
+/* 屋裡：房間的牆（bounds）和家具（boxes 方框、circles 圓） */
+export function roomCollide(x, z) {
+  const R = walk.room, r = WALK.radius * R.scale, b = R.bounds;
+  R.boxes.forEach(o => {
+    const ex = x - clamp(x, o.x - o.hw, o.x + o.hw), ez = z - clamp(z, o.z - o.hd, o.z + o.hd), d = Math.hypot(ex, ez);
+    if (d >= r) return;
+    if (d > 0.001) { x += (ex / d) * (r - d); z += (ez / d) * (r - d); }
+    else if (o.hw - Math.abs(x - o.x) < o.hd - Math.abs(z - o.z)) x = o.x + Math.sign(x - o.x || 1) * (o.hw + r);   // 在方框裡面：從最近的邊推出去
+    else z = o.z + Math.sign(z - o.z || 1) * (o.hd + r);
+  });
+  if (R.circles) R.circles().forEach(c => {
+    const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
+    if (d < m && d > 0.001) { x = c.x + (dx / d) * m; z = c.z + (dz / d) * m; }
+  });
+  walkP.x = clamp(x, b.x0 + r, b.x1 - r);
+  walkP.z = clamp(z, b.z0 + r, b.z1 - r);
+  return walkP;
 }
 export function walkCollide(x, z) {
   const r = pushOut(x, z, WALK.radius, 0);

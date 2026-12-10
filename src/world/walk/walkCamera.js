@@ -1,5 +1,6 @@
 // 步行：鏡頭跟隨與鏡頭碰撞
 import { WALK } from '../../config/movement.js'
+import { roomConfig } from '../../config/rooms.js'
 import { clearCameraTween, moveCamera, portraitScale, spinOn } from '../control/camera.js'
 import { colliders } from '../core/colliders.js'
 import { camera, controls, scene } from '../core/stage.js'
@@ -8,16 +9,32 @@ import { V3, clamp, easeOut } from '../core/utils.js'
 import { burst } from '../effects/particles.js'
 import { ISLAND } from '../terrain/layout.js'
 import { mountainH } from '../zones/ski.js'
-import { landOf } from './walkCollide.js'
+import { groundAt, landOf } from './walkCollide.js'
 import { applyWalker, wGoal, walk } from './walker.js'
 
 /* ---- 放置、鏡頭 ---- */
 export function walkPlace(x, z, h) {
-  walk.x = x; walk.z = z; walk.y = mountainH(x, z);
+  walk.x = x; walk.z = z; walk.y = groundAt(x, z);
   walk.jy = 0; walk.vy = 0; walk.heading = h; walk.speed = 0; walk.goal = null;
   walk.dir.x = Math.sin(h); walk.dir.z = Math.cos(h);
   walk.stick.x = 0; walk.stick.z = 0;
   walk.land = landOf(x, z, -1) || (Math.hypot(x - ISLAND.x, z - ISLAND.z) < 30 ? 'island' : 'main');
+}
+/* ---- 屋裡的鏡頭：像娃娃屋，從沒有牆的正面斜看下來，跟著角色移動（數值在 config/rooms.js） ---- */
+const roomCamX = () => { const b = walk.room.bounds, e = roomConfig.camera.edge; return clamp(walk.x, Math.min(0, b.x0 + e), Math.max(0, b.x1 - e)); };
+export function snapRoomCamera() {
+  const c = roomConfig.camera;
+  Object.assign(controls, { enabled: true, minDistance: c.min, maxDistance: c.max, minPolarAngle: c.minPolar, maxPolarAngle: c.maxPolar, minAzimuthAngle: -c.azimuth, maxAzimuthAngle: c.azimuth, enablePan: false, autoRotate: false });
+  controls.target.set(roomCamX(), walk.y + c.y * walk.room.scale, walk.z);
+  const portrait = camera.aspect < 1;
+  camera.position.setFromSphericalCoords(portrait ? c.portraitDist : c.dist, portrait ? c.portraitPhi : c.phi, 0).add(controls.target);
+  controls.update();
+}
+export function followRoom(dt) {
+  const c = roomConfig.camera, k = 1 - Math.exp(-dt * c.follow);
+  const dx = (roomCamX() - controls.target.x) * k, dy = (walk.y + c.y * walk.room.scale - controls.target.y) * k, dz = (walk.z - controls.target.z) * k;
+  controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
+  camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
 }
 /* 步行時，使用者用滾輪／雙指能縮放的鏡頭距離是 4.5～40。
    OrbitControls 的最小距離卻要放到 0.5：鏡頭被牆或樹擋住時會自己貼近人物（最近 CAM_NEAR），

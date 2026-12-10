@@ -1,9 +1,10 @@
 // 開發用調整面板（只在 npm run dev 時載入）：自動列出 config 的數值，改了就即時套用
-// 步行、駕駛、鏡頭、傳送的數值用到時直接讀 config，改了馬上生效（禮物袋外觀要重新整理）；繪製數值要呼叫 onChange 套到 renderer
+// 步行、駕駛、鏡頭、傳送、屋裡的數值用到時直接讀 config，改了馬上生效（禮物袋外觀要重新整理）；繪製數值要呼叫 onChange 套到 renderer
 import GUI from 'lil-gui'
 import { cameraConfig } from '../config/camera.js'
 import { WALK } from '../config/movement.js'
 import { renderConfig } from '../config/render.js'
+import { roomConfig } from '../config/rooms.js'
 import { teleportConfig } from '../config/teleport.js'
 import { VEH, VEH_BOX } from '../config/vehicles.js'
 
@@ -14,6 +15,7 @@ const groups = {
   交通工具碰撞: VEH_BOX,
   鏡頭: cameraConfig,
   傳送: teleportConfig,
+  屋裡: roomConfig,
   繪製: renderConfig,
 }
 

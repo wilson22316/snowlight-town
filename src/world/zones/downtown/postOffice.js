@@ -21,7 +21,7 @@ POST.ry = facing(POST.x, POST.z);
 export let postElves = [], mailboxSlot = null;
 export function buildPostOffice(g) {
   const { x, z, ry, w, h, d } = POST;
-  const s = shop(g, { x, z, ry, w, h, d, wall: '#b23a48', roof: '#2c6b56', name: '聖誕老人郵局', awning: ['#2f8a5c', '#f5f1e8'], doorX: 0, window: false });
+  const s = shop(g, { key: 'post', x, z, ry, w, h, d, wall: '#b23a48', roof: '#2c6b56', name: '聖誕老人郵局', awning: ['#2f8a5c', '#f5f1e8'], doorX: 0, window: false });
   windowFrame(s, -3.25, 1.65, d / 2, 2.7, 1.75);
   windowFrame(s, 3.25, 1.65, d / 2, 2.7, 1.75);
   box(s, 1.5, 1.0, 0.12, '#fbf3df', 0, h + 2.15, d / 2 + 0.42);
