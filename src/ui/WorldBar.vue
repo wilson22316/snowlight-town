@@ -1,5 +1,5 @@
 <script setup>
-// 戶外（沒在步行）時的下方面板：情境卡、角色與交通工具、地點列
+// 鳥瞰時的下方面板：情境卡（可以把角色傳送過去）、角色與交通工具、地點列
 import { computed } from 'vue'
 import { PLACES, placeByKey } from '../data/places.js'
 import { useHudStore } from '../stores/hud.js'
@@ -18,6 +18,7 @@ const current = key => key === hud.area || (key === 'downtown' && (hud.area === 
       <p id="cardDesc">{{ place.desc }}</p>
       <div class="actions" id="cardActions">
         <button v-for="a in place.actions" :key="a.label" type="button" :class="['btn', { gold: a.gold }]" @click="hud.command('runCard', a.cmd, a.args)">{{ a.label }}</button>
+        <button v-if="place.key !== 'town'" class="btn" type="button" @click="hud.command('runCard', 'teleportTo', [place.key])">傳送到這裡</button>
       </div>
     </section>
     <div class="dock" role="group" aria-label="角色與交通工具">
@@ -39,7 +40,7 @@ const current = key => key === hud.area || (key === 'downtown' && (hud.area === 
       </button>
       <button class="role" type="button" data-role="walk" @click="hud.command('startRole', 'walk')">
         <svg viewBox="0 0 32 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="4.6" r="2.8" fill="#f0c4a2"/><path d="M14.2 3.8c.6-2.6 4.8-3 5.800-.2z" fill="#d6394c"/><path d="M17 8.4l-1.500 5.600M17 8.400l2.600 4.800M15.500 14l-2.800 6.400M15.500 14l3.400 2.400 1.200 4M13.600 10.600l-2.400 2.800" stroke="#2f6fb0" stroke-width="2.500"/><path d="M12.200 21h-2.400M20 20.600h2.600" stroke="#ffc96e" stroke-width="2"/></svg>
-        <span>自己<br class="sm">走走</span>
+        <span>回到<br class="sm">人物</span>
       </button>
     </div>
     <nav class="chips" id="chips" aria-label="地點">

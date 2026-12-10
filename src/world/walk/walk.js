@@ -1,20 +1,21 @@
 // 步行：開始、結束、傳送、互動、每一幀
+import { cameraConfig } from '../../config/camera.js'
 import { WALK } from '../../config/movement.js'
 import { UP } from '../activities/ride.js'
 import { GEO } from '../build/shapes.js'
 import { walkPose } from '../characters/person.js'
 import { AREAS, flyToIsland } from '../control/areas.js'
-import { camMove, clearCameraTween, moveCamera } from '../control/camera.js'
+import { camMove, clearCameraTween, moveCamera, portraitScale } from '../control/camera.js'
 import { input } from '../control/input.js'
 import { selectArea, syncHud, updateWhere } from '../control/modes.js'
 import { toWorld } from '../core/colliders.js'
 import { pickables, shownInScene } from '../core/pickables.js'
-import { camera, controls, renderer, scene } from '../core/stage.js'
+import { camera, controls, renderer } from '../core/stage.js'
 import { hud, state } from '../core/state.js'
 import { THREE } from '../core/three.js'
-import { TOUCH, V3, angleDiff, clamp } from '../core/utils.js'
-import { burst } from '../effects/particles.js'
-import { fadeThrough } from '../interior/doors.js'
+import { wait } from '../core/tween.js'
+import { REDUCED, TOUCH, V3, angleDiff, clamp } from '../core/utils.js'
+import { arrivalLocked, startArrival } from '../teleport/arrival.js'
 import { distToRoad } from '../terrain/layout.js'
 import { modalOpen, toast } from '../ui.js'
 import { BAKERY } from '../zones/downtown/bakery.js'
@@ -22,29 +23,44 @@ import { POST } from '../zones/downtown/postOffice.js'
 import { CABIN } from '../zones/lake.js'
 import { HOUSE_SPECS } from '../zones/residential.js'
 import { mountainH } from '../zones/ski.js'
-import { followWalker, popIn, walkCamTo, walkCameraFit, walkLimits, walkPlace, walkSnapCamera } from './walkCamera.js'
+import { CAM_MAX, followWalker, popIn, walkCamTo, walkCameraFit, walkLimits, walkPlace, walkSnapCamera } from './walkCamera.js'
 import { freeSpot, landOf, walkCollide } from './walkCollide.js'
 import { PADS, applyWalker, buildWalker, dropPrint, gHit, gNdc, gPlane, gRay, placeWalker, sS, sV, walk, walkModel } from './walker.js'
 
-/* ---- 開始、結束、暫停與接著走 ---- */
+/* ---- 人物視角與鳥瞰、暫停與接著走 ---- */
+/* 一開始：角色站在廣場（鳥瞰看得到，頭上有金色標記） */
+export function walkParkAt(x, z, h) {
+  buildWalker();
+  const spot = freeSpot(x, z) || { x, z };
+  walkPlace(spot.x, spot.z, h);
+  walk.parked = true; walk.shown = true; walk.appear = 0;
+  walkStandStill();
+}
+/* 停下來站好（鳥瞰時角色不動） */
+function walkStandStill() {
+  walk.goal = null; walk.speed = 0; walk.jy = 0; walk.vy = 0; walk.close = false;
+  [walk.avatars.traveler, walk.avatars.santa].forEach(p => walkPose(p, 0, 0));
+  placeWalker();
+  applyWalker();
+}
+/* 回到人物：鏡頭從鳥瞰飛回角色背後，接著走 */
 export function walkStart() {
   if (state.busy || state.mode !== 'world' || walk.on) return;
-  buildWalker();
-  const t = controls.target, spot = freeSpot(t.x, t.z) || freeSpot(0, 11.5);
-  if (!spot) { toast('這裡沒有地方可以站，先換個地點吧。'); return; }
-  /* 面向原本鏡頭注視的地方（被擋住而站到旁邊時，就轉向那個點），鏡頭放在人的背後 */
+  if (!walk.parked) walkParkAt(...SPAWNS.downtown, Math.PI);
+  /* 鏡頭照鳥瞰最後的方向飛下去，不用轉一圈；從上面看到的東西回到地面還在同一邊 */
   const theta = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).theta;
-  const gx = t.x - spot.x, gz = t.z - spot.z, h = Math.hypot(gx, gz) > 1.5 ? Math.atan2(gx, gz) : theta + Math.PI;
-  walkPlace(spot.x, spot.z, h);
+  walk.parked = false;
   walk.on = true; walk.resume = false; walk.shown = true; walk.appear = 0; walk.exitAt = null; walk.close = false;
   walkLimits(true);
   syncHud();
   updateWhere();
   applyWalker();
   placeWalker();
-  popIn();
-  walkCamTo(h + Math.PI, 1.2);
-  toast(PADS ? '用左下角的搖桿走路，也可以直接點地面。走近東西會出現互動按鈕。' : 'WASD 或方向鍵走路、Shift 跑、空白鍵跳。走到東西旁邊按 E 互動。');
+  walkCamTo(theta, 1.2);
+  if (!walk.hinted) {
+    walk.hinted = true;
+    toast(PADS ? '用左下角的搖桿走路，也可以直接點地面。走近東西會出現互動按鈕。' : 'WASD 或方向鍵走路、Shift 跑、空白鍵跳。走到東西旁邊按 E 互動，B 或 Esc 鳥瞰。');
+  }
 }
 export function walkLeave() {
   walk.on = false; walk.shown = false; walk.near = null; walk.goal = null; walk.speed = 0; walk.close = false;
@@ -53,23 +69,39 @@ export function walkLeave() {
   applyWalker();
   hud.use = null;
 }
+/* 鳥瞰：角色留在原地，鏡頭升上去（quiet：鏡頭不動） */
 export function walkEnd(o = {}) {
-  if (!walk.on) return;
-  const x = walk.x, y = walk.y, z = walk.z;
-  burst(scene, V3(x, y + 1.1, z), { color: '#ffe28a', count: 22, speed: 2.4, size: 0.45 });
-  walkLeave();
-  walk.resume = false; walk.exitAt = null;
+  if (!walk.on || state.busy) return;
+  walk.on = false; walk.parked = true; walk.near = null; walk.exitAt = null;
+  walkStickReset();
+  if (walk.mark) walk.mark.visible = false;
+  hud.use = null;
+  walkStandStill();
   walkLimits(false);
   syncHud();
   updateWhere();
   if (!o.quiet) {
-    const theta = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).theta;
+    const theta = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).theta, b = cameraConfig.birdsEye;
     clearCameraTween();
-    moveCamera(V3(x, y + 1.5, z), 40, 1.05, theta, 1.1);
+    moveCamera(V3(walk.x, walk.y + 1.5, walk.z), b.dist * portraitScale(), b.phi, theta, b.seconds);
   }
+}
+/* 人物視角已經拉到最遠，再往外滾滾輪就變成鳥瞰 */
+export function bindWalkZoom() {
+  let ticks = 0, last = 0;
+  renderer.domElement.addEventListener('wheel', e => {
+    if (!walk.on || state.mode !== 'world' || state.busy || e.deltaY <= 0 || walk.camWant < CAM_MAX * 0.9) { ticks = 0; return; }   // 滾輪的縮放是乘比例，拉不到剛好 CAM_MAX
+    const now = performance.now();
+    if (now - last > 600) ticks = 0;
+    last = now;
+    if (++ticks >= cameraConfig.birdsEye.pullTicks) { ticks = 0; walkEnd(); }
+  }, { passive: true });
 }
 /* 上車、搭設施、進屋：先把角色收起來，回到戶外再接著走 */
 export function walkSuspend() {
+  /* 從鳥瞰上車、搭設施：回來時站在原本停的地方（下車、出家門會再改成那裡） */
+  if (walk.parked && !walk.exitAt) walk.exitAt = { x: walk.x, z: walk.z, h: walk.heading, delay: 0 };
+  walk.parked = false;
   walk.resume = true;
   walkLeave();
   Object.assign(controls, { minDistance: 8, maxDistance: 235 });   // 開車、搭設施用原本的鏡頭範圍
@@ -116,9 +148,10 @@ export const SPAWNS = {
   lake: () => { const p = toWorld(CABIN.x, CABIN.z, CABIN.ry, -1.35, 6.8); return [p.x, p.z]; }
 };
 export const spawnOf = a => { const s = SPAWNS[a.key]; return typeof s === 'function' ? s() : s || [a.target[0], a.target[2]]; };
+/* 傳送：淡出，全黑時把角色放到落點、鏡頭放到背後，淡入時播聖誕老人送你過去的動畫（鳥瞰時也會回到人物） */
 export async function walkTeleport(key) {
   const a = AREAS.find(v => v.key === key);
-  if (!a || state.busy) return;
+  if (!a || state.busy || state.mode !== 'world' || (!walk.on && !walk.parked)) return;
   if (key === 'island') {
     flyToIsland();   // 小島只有飛天雪橇到得了：雪橇載你過去，下雪橇後接著走
     return;
@@ -126,13 +159,29 @@ export async function walkTeleport(key) {
   const [sx, sz] = spawnOf(a), spot = freeSpot(sx, sz);
   if (!spot) { toast('那裡暫時走不到。'); return; }
   const far = Math.hypot(a.target[0] - spot.x, a.target[2] - spot.z) > 1.5;
-  await fadeThrough(() => {
-    walkPlace(spot.x, spot.z, far ? Math.atan2(a.target[0] - spot.x, a.target[2] - spot.z) : walk.heading);
-    clearCameraTween();
-    walkSnapCamera(walk.heading + Math.PI);
-    placeWalker();
-    selectArea(key);
-  });
+  state.busy = true;
+  hud.fade = true;
+  await wait(0.38);
+  if (walk.parked) {
+    walk.parked = false;
+    walk.on = true; walk.resume = false; walk.exitAt = null;
+    walkLimits(true);
+  }
+  walk.near = null;
+  hud.use = null;
+  walkPlace(spot.x, spot.z, far ? Math.atan2(a.target[0] - spot.x, a.target[2] - spot.z) : walk.heading);
+  clearCameraTween();
+  walkSnapCamera(walk.heading + Math.PI);
+  walk.shown = true;
+  placeWalker();
+  applyWalker();
+  selectArea(key);
+  syncHud();
+  updateWhere();
+  if (!REDUCED) startArrival({ x: walk.x, y: walk.y, z: walk.z });
+  await wait(0.08);
+  hud.fade = false;
+  if (!arrivalLocked()) state.busy = false;   // 有動畫時，角色落地才交還操作
 }
 
 /* ---- 靠近可以互動的東西 ---- */

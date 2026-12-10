@@ -4,7 +4,7 @@ import { hud, state } from '../core/state.js'
 import { exitHome } from '../interior/doors.js'
 import { modalOpen, openMap } from '../ui.js'
 import { exitDrive } from '../vehicles/drive.js'
-import { walkEnd, walkStickReset, walkUse } from '../walk/walk.js'
+import { walkEnd, walkStart, walkStickReset, walkUse } from '../walk/walk.js'
 import { walk } from '../walk/walker.js'
 
 export const input = { up: false, down: false, left: false, right: false, rise: false, sink: false };
@@ -20,6 +20,7 @@ export function bindKeys() {
       return;
     }
     if (e.code === 'KeyM' && state.mode !== 'inside') { openMap(); return; }
+    if (e.code === 'KeyB' && state.mode === 'world') { if (walk.on) walkEnd(); else walkStart(); return; }   // 鳥瞰／回到人物
     const walking = walk.on && state.mode === 'world';
     if (state.mode !== 'drive' && !walking) return;
     if (e.code === 'KeyE') { if (walking) walkUse(); else exitDrive(); return; }

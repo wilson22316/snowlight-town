@@ -65,7 +65,7 @@ export function enterHome() {
   fadeThrough(() => {
     santaVisit.active = false;
     applyVariant(HOME_VARIANT, false);
-    if (walk.on) walkNoteHome();   // 步行時進屋：出來就站在自家門階前
+    if (walk.on || walk.parked) walkNoteHome();   // 出來就站在自家門階前
     goInside();
     toast('歡迎回家！點小貓、小狗、聖誕樹和蠟燭試試看。');
   });

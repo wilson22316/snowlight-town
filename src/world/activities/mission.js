@@ -19,7 +19,6 @@ import { enterByChimney } from '../interior/santaVisit.js'
 import { openMissionDone, toast } from '../ui.js'
 import { drive, flyTo, parkVehicle, setAuto, startDrive } from '../vehicles/drive.js'
 import { applyOutfit, placeVehicle, vehicles } from '../vehicles/vehicles.js'
-import { walkEnd } from '../walk/walk.js'
 import { walk } from '../walk/walker.js'
 import { stopRide } from './ride.js'
 
@@ -68,7 +67,6 @@ export function toggleOutfit() {
 export function startMission() {
   if (state.busy || state.mode === 'inside') return;
   if (mission.active) { toast('任務進行中，跟著金色光柱飛吧！'); return; }
-  if (walk.on) walkEnd({ quiet: true });   // 送禮任務用飛天雪橇，先結束步行
   if (state.mode === 'ride') stopRide();
   if (state.mode === 'drive') { parkVehicle(); controls.enablePan = true; setMode('world'); }
   const v = vehicles.sleigh;

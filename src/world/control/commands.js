@@ -20,7 +20,7 @@ import { flyToIsland, suggestTree } from './areas.js'
 import { clearCameraTween, moveCamera, spinOn } from './camera.js'
 import { input, resetInput } from './input.js'
 import { drawMap, setMiniCanvas } from './map.js'
-import { goToArea } from './modes.js'
+import { goToArea, teleportTo } from './modes.js'
 
 /* 情境卡上的按鈕可以用的指令（data/places.js 的 actions.cmd） */
 const CARD = {
@@ -36,11 +36,13 @@ const CARD = {
   startRide: key => startRide(key),
   slidePenguins: () => slidePenguins(),
   flyToIsland: () => flyToIsland(),
+  teleportTo: key => teleportTo(key),
 };
 
 export const commands = {
   /* 地點列、地名標籤、地圖上的地名 */
   goToArea: key => goToArea(key),
+  teleportTo: key => teleportTo(key),
   /* 情境卡的按鈕 */
   runCard: (cmd, args = []) => { if (!state.busy && CARD[cmd]) CARD[cmd](...args); },
   /* 下方的角色與交通工具 */

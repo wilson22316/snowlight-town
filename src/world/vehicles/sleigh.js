@@ -10,7 +10,8 @@ import { THREE } from '../core/three.js'
 import { TAU } from '../core/utils.js'
 import { makeDrivers } from './vehicles.js'
 
-export function buildSleigh() {
+/* 雪橇、四隻馴鹿和駕駛的外觀（雪橇正面朝 +Z、原點在滑板底部中間）；傳送動畫也用它另外做一台 */
+export function makeSleighModel() {
   const root = new THREE.Group(), body = grp(root);
   const red = '#c4303f', deep = '#8f1f30', gold = '#e8b84a';
   box(body, 1.65, 0.16, 2.9, deep, 0, 0.62, -0.1);
@@ -50,6 +51,10 @@ export function buildSleigh() {
   const drivers = makeDrivers(root, 0, 0.36, -0.45, sitPose, 0.92);
   glowSprite(root, '#ffd98a', 4.2, 0, 1.4, 0.2, 0.28);
   glowSprite(root, '#ffe9a0', 1.7, 0, 1.45, 6.9, 0.7);
-  scene.add(root);
-  return { key: 'sleigh', name: '飛天馴鹿雪橇', root, deer, drivers };
+  return { root, deer, drivers };
+}
+export function buildSleigh() {
+  const m = makeSleighModel();
+  scene.add(m.root);
+  return { key: 'sleigh', name: '飛天馴鹿雪橇', ...m };
 }

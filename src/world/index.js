@@ -23,13 +23,15 @@ import { stepParticles } from './effects/particles.js'
 import { buildSnow, stepSnow } from './effects/snow.js'
 import { buildPets } from './interior/pets.js'
 import { buildInterior } from './interior/room.js'
+import { arrivalLocked, buildTeleport, stepArrival } from './teleport/arrival.js'
 import { buildForest } from './terrain/forest.js'
 import { buildLandmass, buildRoads, buildSea } from './terrain/ground.js'
 import { buildRoutes, coastR } from './terrain/layout.js'
 import { aimMoon, buildLights, buildSky, sky } from './terrain/sky.js'
 import { drive, stepDrive } from './vehicles/drive.js'
 import { animateVehicle, buildVehicles, vehicles } from './vehicles/vehicles.js'
-import { stepWalk } from './walk/walk.js'
+import { buildHeadMarker, stepHeadMarker } from './walk/marker.js'
+import { SPAWNS, bindWalkZoom, stepWalk, walkParkAt } from './walk/walk.js'
 import { PADS, walk } from './walk/walker.js'
 import { buildBakery } from './zones/downtown/bakery.js'
 import { buildPlazaLife, buildPlazaTree } from './zones/downtown/plaza.js'
@@ -97,6 +99,11 @@ function buildEverything(stageEl, renderer) {
   bindPointer();
   bindKeys();
   refreshSigns();
+  /* 以下不是原檔的：都在所有建模之後，不會影響固定種子亂數蓋出來的樣子 */
+  buildTeleport();
+  buildHeadMarker();
+  bindWalkZoom();
+  walkParkAt(...SPAWNS.downtown, Math.PI);   // 角色一開始就站在聖誕樹廣場，面向聖誕樹
 }
 
 const loop = { last: 0, t: 0, area: 0, frames: 0, sum: 0 };
@@ -120,7 +127,7 @@ function frame(now) {
     stepRide();
   } else {
     if (!inside) stepCameraMove(dt);
-    if (walk.on && state.mode === 'world') stepWalk(dt, t);
+    if (walk.on && state.mode === 'world' && !arrivalLocked()) stepWalk(dt, t);   // 傳送動畫演完才交還角色
     controls.update();
     if (state.mode === 'world') {
       clampTarget();
@@ -129,6 +136,8 @@ function frame(now) {
     }
   }
   if (state.mode !== 'inside') {
+    stepArrival(dt, t);
+    stepHeadMarker(dt, t);
     sky.position.copy(camera.position);
     let focus = controls.target, dist = camera.position.distanceTo(controls.target);
     if (state.mode === 'ride') { camera.getWorldDirection(rideFocus).multiplyScalar(18).add(camera.position); focus = rideFocus; dist = 36; }

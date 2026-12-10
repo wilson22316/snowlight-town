@@ -10,11 +10,14 @@ import { SMALL, TOUCH, V3 } from '../core/utils.js'
 /* 鍵盤（WASD／方向鍵）、手機搖桿、點地面走過去。移動方向跟著鏡頭（往前＝遠離鏡頭）。
    碰撞沿用開車的 colliders，再加上停著的交通工具；山可以爬（會變慢）；走不進海裡。
    「步行」是 world 模式裡的一種操控方式（walk.on），不是另一個 state.mode：
-   上車、搭設施、進屋都會暫時收起角色（walk.resume），回到戶外就接著走。 */
+   上車、搭設施、進屋都會暫時收起角色（walk.resume），回到戶外就接著走。
+   角色一直在鎮上：鳥瞰時角色停在原地（walk.parked），回到人物就從那裡接著走。 */
 export const PADS = TOUCH || SMALL;                 // 顯示搖桿與「跑」「跳」按鈕
 export const PRINTS = 48, PRINT_LIFE = 14;
 export const walk = {
-  on: false,            // 正在操控走路的角色
+  on: false,            // 正在操控走路的角色（人物視角）
+  parked: false,        // 鳥瞰：角色站在原地不動，鏡頭自由看；按「回到人物」接著走
+  hinted: false,        // 已經提示過操作方式
   resume: false,        // 走路時上了車、搭了設施或進了屋，回到戶外就接著走
   shown: false,         // 角色目前在畫面上
   avatars: null,        // { traveler, santa }：兩套造型
