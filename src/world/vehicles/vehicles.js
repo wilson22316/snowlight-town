@@ -7,7 +7,7 @@ import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
 import { applyWalker } from '../walk/walker.js'
 import { buildCar, refreshCarRack } from './car.js'
-import { startDrive } from './drive.js'
+import { drive, startDrive } from './drive.js'
 import { buildSled } from './sled.js'
 import { buildSleigh } from './sleigh.js'
 
@@ -23,10 +23,12 @@ export function makeDrivers(parent, x, y, z, pose, scale) {
   };
   return { traveler: make(false), santa: make(true) };
 }
+/* 駕駛只出現在正在開的那台（還有下車後還在降落的飛天雪橇）上；停著的交通工具是空的，角色走過去搭才坐上去 */
 export function applyOutfit() {
   Object.values(vehicles).forEach(v => {
-    v.drivers.santa.root.visible = state.outfit === 'santa';
-    v.drivers.traveler.root.visible = state.outfit !== 'santa';
+    const on = (v === drive.v && state.mode === 'drive') || !!v.landing;
+    v.drivers.santa.root.visible = on && state.outfit === 'santa';
+    v.drivers.traveler.root.visible = on && state.outfit !== 'santa';
   });
   applyWalker();   // 步行的角色也跟著換裝
 }

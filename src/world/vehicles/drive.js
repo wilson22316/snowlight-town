@@ -16,7 +16,7 @@ import { toast } from '../ui.js'
 import { walkNoteExit } from '../walk/walk.js'
 import { walk } from '../walk/walker.js'
 import { mountainH } from '../zones/ski.js'
-import { placeVehicle, vehicles } from './vehicles.js'
+import { applyOutfit, placeVehicle, vehicles } from './vehicles.js'
 
 export const SKY_PTS = [[0, 14, 38], [-36, 15, 48], [-66, 18, 18], [-62, 22, -28], [-30, 36, -62], [10, 34, -70], [44, 26, -52], [66, 28, -18], [96, 18, 22], [128, 16, 52], [108, 15, 76], [66, 17, 62], [30, 14, 52]];
 export let skyRoute = null;
@@ -287,6 +287,7 @@ export function startDrive(key, o = {}) {
   controls.enablePan = false;
   controls.autoRotate = false;
   setMode('drive');
+  applyOutfit();   // 坐上去：駕駛出現
   const flying = key === 'sleigh';
   hud.drive = { key, name: v.name, auto: drive.auto };   // 介面照著 key 換「下車／下雪橇」與升降鈕
   const how = TOUCH ? '用下方的箭頭' : '方向鍵或 WASD ';
@@ -319,7 +320,8 @@ export function parkVehicle() {
     if (spot) {
       v.parkAt = { x: spot.x, z: spot.z, h: v.heading };
       const from = V3(v.x, v.alt, v.z);
-      tween(1.2, e => { if (drive.v !== v) { v.x = lerp(from.x, spot.x, e); v.z = lerp(from.z, spot.z, e); v.alt = from.y * (1 - e); placeVehicle(v); } });
+      v.landing = true;   // 降落時駕駛還在雪橇上，落地才下來（角色在旁邊現身）
+      tween(1.2, e => { if (drive.v !== v) { v.x = lerp(from.x, spot.x, e); v.z = lerp(from.z, spot.z, e); v.alt = from.y * (1 - e); placeVehicle(v); } }).then(() => { v.landing = false; applyOutfit(); });
     } else {
       burst(scene, V3(v.x, v.alt + 1, v.z), { color: '#ffe28a', count: 40, speed: 5, size: 0.6 });
       v.x = v.home.x; v.z = v.home.z; v.heading = v.home.h; v.alt = 0;
@@ -329,6 +331,7 @@ export function parkVehicle() {
   }
   placeVehicle(v);
   drive.v = null;
+  applyOutfit();   // 下車：停著的交通工具是空的
 }
 export function exitDrive() {
   if (state.mode !== 'drive' || state.busy) return;

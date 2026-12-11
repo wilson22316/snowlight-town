@@ -78,8 +78,9 @@ export function walkNoteExit(v) {
   walk.exitAt = { x: p.x - cos * side + sin * fwd, z: p.z + sin * side + cos * fwd, h: p.h, delay: v.key === 'sleigh' && v.alt > 0.05 ? 1.3 : 0 };
 }
 /* 地圖、地名標籤：在步行時是「傳送」。人會站在各地點的落腳點（被擋住就找最近的空位） */
+/* 住宅區落在街口的雪人旁（面向大街）：街上兩排公寓很密，落在街中間時鏡頭和雪橇常被房子擋住 */
 export const SPAWNS = {
-  town: [0, 11.5], downtown: [0, 11.5], gingerbread: [40.3, -35], residential: [-55, -6], home: [-56.95, -7.6], farm: [27, 40.75], ski: [3, -41], park: [52, -1],
+  town: [0, 11.5], downtown: [0, 11.5], gingerbread: [40.3, -35], residential: [-38.8, -9.6], home: [-56.95, -7.6], farm: [27, 40.75], ski: [3, -41], park: [52, -1],
   bakery: () => { const p = toWorld(BAKERY.x, BAKERY.z, BAKERY.ry, -1.1, BAKERY.d / 2 + 4.4); return [p.x, p.z]; },
   post: () => { const p = toWorld(POST.x, POST.z, POST.ry, 0, POST.d / 2 + 4); return [p.x, p.z]; },
   lake: () => { const p = toWorld(CABIN.x, CABIN.z, CABIN.ry, -1.35, 6.8); return [p.x, p.z]; }
