@@ -71,10 +71,15 @@ export function walkPose(p, phase, amp = 0.65) {
   const s = Math.sin(phase) * amp;
   p.legs[0].rotation.x = s; p.legs[1].rotation.x = -s;
   p.arms[0].rotation.x = -s * 0.8; p.arms[1].rotation.x = s * 0.8;
+  if (p.hat) {   // 外部模型的聖誕老人（santaModel.js）：胖胖的身體左右搖，帽子跟著晃
+    p.torso.rotation.z = s * 0.07;
+    p.hat.rotation.x = -Math.abs(s) * 0.15;
+  }
 }
 export function sitPose(p) {
   p.legs[0].rotation.x = p.legs[1].rotation.x = -1.45;
   p.arms[0].rotation.x = p.arms[1].rotation.x = -0.9;
+  p.body.position.y = 0.72 - p.legs[0].position.y;   // 聖誕老人模型的腿比較短（髖比 makePerson 的 0.72 低），抬高才坐得到座位上；makePerson 是 0
 }
 export function makeElf(i = 0) {
   const greens = ['#2f8a52', '#c4394a', '#2f8a52', '#3a9c74', '#c4394a'];

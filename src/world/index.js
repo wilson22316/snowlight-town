@@ -8,6 +8,7 @@ import { grp } from './build/shapes.js'
 import { refreshSigns } from './build/textures.js'
 import { applyLens, camMove, clampTarget, moveCamera, portraitScale, setOutsideLimits, stepCameraMove, viewSize } from './control/camera.js'
 import { commands } from './control/commands.js'
+import { loadSantaModel } from './characters/santaModel.js'
 import { bindKeys } from './control/input.js'
 import { stepLabels } from './control/labels.js'
 import { stepMini } from './control/map.js'
@@ -187,7 +188,8 @@ export function createWorld(o) {
     return { commands, debug: {} };
   }
   state.loadSaved();
-  setTimeout(() => {
+  const santaReady = loadSantaModel();   // 角色的聖誕老人造型要先載入，才能蓋小鎮（失敗就用程式生成的）
+  setTimeout(() => santaReady.then(() => {
     try { buildEverything(o.stage, renderer); } catch (e) { console.error(e); note('蓋小鎮的時候出錯了：' + e.message); return; }
     setOutsideLimits('world');
     walkLimits();
@@ -209,7 +211,7 @@ export function createWorld(o) {
       frame(now);
       hud.loading = false;   // 載入畫面淡出（介面負責動畫）
     });
-  }, 40);
+  }), 40);
   const applyRender = () => { renderer.toneMappingExposure = renderConfig.exposure; };   // 開發面板改了繪製數值時呼叫
   return { commands, debug: { get scene() { return scene; }, get camera() { return camera; }, get controls() { return controls; }, walk, drive, vehicles, applyRender } };
 }

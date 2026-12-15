@@ -2,6 +2,7 @@
 import { radialTex } from '../build/textures.js'
 import { trot } from '../characters/animals.js'
 import { makePerson } from '../characters/person.js'
+import { makeSanta } from '../characters/santaModel.js'
 import { proxyBox } from '../core/pickables.js'
 import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
@@ -15,7 +16,7 @@ import { buildSleigh } from './sleigh.js'
 export const vehicles = {};
 export function makeDrivers(parent, x, y, z, pose, scale) {
   const make = santa => {
-    const p = makePerson(santa ? { santa: true, scale } : { coat: '#2f6fb0', hatColor: '#ffd257', scarf: '#d63a4c', scale });
+    const p = santa ? makeSanta({ scale }) : makePerson({ coat: '#2f6fb0', hatColor: '#ffd257', scarf: '#d63a4c', scale });
     p.root.position.set(x, y, z);
     pose(p);
     parent.add(p.root);

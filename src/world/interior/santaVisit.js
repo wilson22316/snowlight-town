@@ -2,7 +2,8 @@
 import { bake } from '../build/bake.js'
 import { GIFT_COLORS, giftBox } from '../build/props.js'
 import { ball, grp, ring } from '../build/shapes.js'
-import { makePerson, walkPose } from '../characters/person.js'
+import { walkPose } from '../characters/person.js'
+import { makeSanta } from '../characters/santaModel.js'
 import { state } from '../core/state.js'
 import { tween } from '../core/tween.js'
 import { V3, lerp, linear } from '../core/utils.js'
@@ -29,8 +30,8 @@ export function enterByChimney(target, onLeave) {
   fadeThrough(() => {
     Object.assign(santaVisit, { active: true, target, placed: 0, busy: true, onLeave, ate: false, gifts: [] });
     applyVariant(target.variant, true);
-    const s = makePerson({ santa: true, scale: 1.32 });
-    const sack = grp(s.torso, 0, 1.18, -0.52);
+    const s = makeSanta({ scale: 1.32 });
+    const sack = grp(s.torso, 0, 1.18 - s.torso.position.y, -0.52);   // 位置以腳底為準（模型的 torso 原點在腰）
     ball(sack, 1, '#9a7448', 0, 0, 0, [0.4, 0.46, 0.34]);
     ring(sack, 0.13, 0.04, '#e8b84a', 0, 0.42, 0.05).rotation.x = Math.PI / 2;
     bake(sack);

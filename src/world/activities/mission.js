@@ -2,7 +2,7 @@
 import { giftBox } from '../build/props.js'
 import { grp } from '../build/shapes.js'
 import { glowSprite } from '../build/textures.js'
-import { makePerson } from '../characters/person.js'
+import { makeSanta } from '../characters/santaModel.js'
 import { resetInput } from '../control/input.js'
 import { setMode } from '../control/modes.js'
 import { proxyBox, removePickable } from '../core/pickables.js'
@@ -117,7 +117,7 @@ export async function jumpDown(t) {
   setAuto(false);
   resetInput();
   hud.mission.canJump = false;
-  const v = vehicles.sleigh, santa = makePerson({ santa: true, scale: 1.05 });
+  const v = vehicles.sleigh, santa = makeSanta({ scale: 1.05 });
   v.speed = 0;
   v.drivers.santa.root.visible = false;
   scene.add(santa.root);
@@ -134,7 +134,7 @@ export async function jumpDown(t) {
 }
 export async function climbOut(t) {
   state.busy = true;
-  const v = vehicles.sleigh, santa = makePerson({ santa: true, scale: 1.05 });
+  const v = vehicles.sleigh, santa = makeSanta({ scale: 1.05 });
   scene.add(santa.root);
   const top = V3(t.pos.x, t.pos.y - 0.7, t.pos.z), seat = V3(v.x, v.alt + 0.4, v.z);
   santa.root.position.copy(top);

@@ -1,5 +1,6 @@
 // 步行：角色狀態、外觀、雪地腳印
 import { makePerson } from '../characters/person.js'
+import { makeSanta } from '../characters/santaModel.js'
 import { scene } from '../core/stage.js'
 import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
@@ -55,7 +56,7 @@ export function placeWalker() {
 export function buildWalker() {
   if (walk.avatars) return;
   const make = o => {
-    const p = makePerson(o);
+    const p = o.santa ? makeSanta() : makePerson(o);
     p.root.visible = false;
     p.root.traverse(m => { if (m.isMesh) m.userData.baked = false; });   // 不要擋住點擊後面的東西
     scene.add(p.root);
