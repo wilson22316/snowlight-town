@@ -25,14 +25,24 @@ export function walkPlace(x, z, h) {
   walk.land = landOf(x, z, -1) || (Math.hypot(x - ISLAND.x, z - ISLAND.z) < 30 ? 'island' : 'main');
 }
 /* ---- 屋裡的鏡頭：像娃娃屋，從沒有牆的正面斜看下來，跟著角色移動（數值在 config/rooms.js） ---- */
-const roomCamX = () => { const b = walk.room.bounds, e = roomConfig.camera.edge; return clamp(walk.x, Math.min(0, b.x0 + e), Math.max(0, b.x1 - e)); };
+let roomNear = false;   // 「我的造型」拉近時鏡頭正對角色，不再停在房間中間
+const roomCamX = () => { const b = walk.room.bounds, e = roomConfig.camera.edge; return roomNear ? walk.x : clamp(walk.x, Math.min(0, b.x0 + e), Math.max(0, b.x1 - e)); };
 export function snapRoomCamera() {
   const c = roomConfig.camera;
+  roomNear = false;
   Object.assign(controls, { enabled: true, minDistance: c.min, maxDistance: c.max, minPolarAngle: c.minPolar, maxPolarAngle: c.maxPolar, minAzimuthAngle: -c.azimuth, maxAzimuthAngle: c.azimuth, enablePan: false, autoRotate: false });
   controls.target.set(roomCamX(), walk.y + c.y * walk.room.scale, walk.z);
   const portrait = camera.aspect < 1;
   camera.position.setFromSphericalCoords(portrait ? c.portraitDist : c.dist, portrait ? c.portraitPhi : c.phi, 0).add(controls.target);
   controls.update();
+}
+/** 屋裡的鏡頭拉到最近、從正面平視（near，「我的造型」用），或退回平常的娃娃屋距離。
+    屋裡不跑 moveCamera 的補間，這裡用遊戲時間的 tween；看的點照樣由 followRoom 跟著角色 */
+export function roomCamTo(near, dur) {
+  const c = roomConfig.camera, portrait = camera.aspect < 1, from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  const r = near ? c.min : portrait ? c.portraitDist : c.dist, phi = near ? c.maxPolar - 0.1 : portrait ? c.portraitPhi : c.phi;
+  roomNear = near;
+  return tween(dur, e => { camera.position.setFromSphericalCoords(lerp(from.radius, r, e), lerp(from.phi, phi, e), from.theta * (1 - e)).add(controls.target); });
 }
 export function followRoom(dt) {
   const c = roomConfig.camera, k = 1 - Math.exp(-dt * c.follow);

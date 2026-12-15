@@ -2,7 +2,7 @@
 import { giftBox } from '../build/props.js'
 import { grp } from '../build/shapes.js'
 import { glowSprite } from '../build/textures.js'
-import { makeSanta } from '../characters/santaModel.js'
+import { makeSanta } from '../characters/wardrobe.js'
 import { resetInput } from '../control/input.js'
 import { setMode } from '../control/modes.js'
 import { proxyBox, removePickable } from '../core/pickables.js'

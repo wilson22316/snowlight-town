@@ -7,11 +7,13 @@ import { REDUCED, angleDiff, clamp, easeInOut, lerp } from '../core/utils.js'
 /* ---- 鏡頭 ---- */
 export const viewSize = { w: 1, h: 1 };
 export const portraitScale = () => (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 0.55 : 1);
+/* inset：畫面下方被面板蓋住的比例（「我的造型」打開時）：畫面往上推，鏡頭看的點（角色）落在露出來那一塊的中間 */
+export const lens = { inset: 0 };
 export function applyLens() {
   const { w, h } = viewSize, aspect = w / h;
   camera.aspect = aspect;
   camera.fov = state.mode === 'ride' ? (aspect < 1 ? 76 : 64) : aspect < 1 ? Math.min(68, 45 / Math.sqrt(aspect)) : 45;
-  const lift = aspect < 0.9 ? { world: 0.09, drive: 0.07, inside: 0.14, ride: 0 }[state.mode] : state.mode === 'inside' ? 0.09 : 0;
+  const lift = lens.inset ? lens.inset / 2 : aspect < 0.9 ? { world: 0.09, drive: 0.07, inside: 0.14, ride: 0 }[state.mode] : state.mode === 'inside' ? 0.09 : 0;
   if (lift) camera.setViewOffset(w, h, 0, Math.round(h * lift), w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }

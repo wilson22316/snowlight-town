@@ -10,6 +10,7 @@ export function openLetterHistory() { hud.openModal('letterHistory'); }
 export function openReply(letter) { hud.openModal('reply', { letter }); }
 export function openHelp() { hud.openModal('help'); }
 export function openMissionDone() { hud.openModal('missionDone'); }
+export function openWardrobeSheet() { hud.openModal('wardrobe'); }
 export function openMap() {
   if (state.mode === 'inside' || state.busy) return;
   hud.openModal('map');

@@ -3,6 +3,7 @@
 import { sendLetter } from '../activities/letters.js'
 import { endMission, flyToHouse, jumpDown, nearbyTarget, nearestTarget, startMission, toggleOutfit } from '../activities/mission.js'
 import { startRide, stopRide } from '../activities/ride.js'
+import { closeWardrobe, openWardrobe, setLook, setViewInset, turnAround } from '../activities/wardrobe.js'
 import { save, state } from '../core/state.js'
 import { V3 } from '../core/utils.js'
 import { enterHome } from '../interior/doors.js'
@@ -70,6 +71,7 @@ export const commands = {
   /* 步行列 */
   walkUse: () => walkUse(),
   walkView: () => walkToggleView(),   // 「看全鎮／回到我」
+  openWardrobe: () => openWardrobe(),   // 「我的造型」
   setStick: (x, z) => { markActive(); setStick(x, z); },
   stickReset: () => walkStickReset(),
   /* 畫面上的方向鍵、跑、跳、升、降（key 是 input 的欄位） */
@@ -80,6 +82,10 @@ export const commands = {
   selectOrnament: k => selectOrnament(k),
   /* 視窗裡的操作 */
   sendLetter: letter => sendLetter(letter),
+  setLook: look => setLook(look),   // 我的造型：整份造型 { slots, colors }
+  turnAround: () => turnAround(),
+  setViewInset: f => setViewInset(f),   // 面板蓋住畫面下方的比例
+  closeWardrobe: () => closeWardrobe(),
   takeTree: idx => {
     const tr = farmTrees[idx];
     if (!tr) return;

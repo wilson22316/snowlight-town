@@ -92,6 +92,11 @@
 
 ## 6. 活動
 
+- **我的造型**：步行操作列的「我的造型」打開面板（停在畫面下方，不蓋暗畫面），鏡頭轉到角色正面（屋裡拉近），角色轉過來；每一下都直接套在鎮上的角色。
+  - 5 個預設人物（`data/wardrobe.js` 的 `PRESETS`，另外一個 `santa` 是聖誕老人裝）；配件分帽子、髮型、鬍子、外套、領子、袖口、靴子，鬍子可以不留，帽子一定要戴（理由：模型的髮型是做來塞在帽子底下的，不戴帽頭頂會禿或是平的）；顏色用每個部位 7～10 格色票，膚色連鼻子一起換。沒有自由調色盤。理由：色票保證配色好看，手機也好點。
+  - 「換聖誕老人裝」穿的是同一個模型的聖誕老人造型，換回來是自己的造型；送禮任務中一律是聖誕老人，不能打開面板。
+  - 交通工具上的駕駛（沒穿聖誕老人裝時）也是自己的造型。路人、店員、小精靈維持程式生成。
+  - 模型是硬塊關節（腿、身體、手、頭、帽子），走路、坐下、跳躍沿用程式生成角色的動作。
 - **聖誕老人送禮**：換上聖誕老人裝、搭飛天雪橇，到六戶人家上空跳進煙囪；屋裡放三份禮物、可以偷吃餅乾，再爬回煙囪。六戶送完出現「任務完成」視窗。
 - **寫信給聖誕老人**：填名字、願望、想說的話，投進郵筒後鏡頭飛到郵局、播寄信動畫，再打開回信。
   - 在 claude.ai 裡（有 `window.claude`）請 Claude 扮聖誕老人代筆，提示詞在 `data/letters.js` 的 `santaPrompt`。
@@ -102,15 +107,16 @@
 
 ## 7. 存檔
 
-`localStorage` 的 `snowlight-xmas-town-v1`，只存：下雪開關、家裡的聖誕樹、吊飾、彩燈開關（`stores/game.js` 的 `save()`）。讀取時只接受格式正確的欄位。
+`localStorage` 的 `snowlight-xmas-town-v1`，只存：下雪開關、家裡的聖誕樹、吊飾、彩燈開關、我的造型（`stores/game.js` 的 `save()`）。讀取時只接受格式正確的欄位。
 
 ## 8. 程式結構
 
 ```
 src/
   main.js            組裝 Pinia、world、Vue（world 接上後才掛載 Vue）
-  config/            可調數字：movement（步行）、vehicles（駕駛、碰撞框）、camera（戶外鏡頭的遠近、看全鎮、角色標記）、teleport（傳送動畫）、render（曝光、解析度上限）、rooms（屋裡鏡頭、門）
-  data/              內容：places、breads、trees、ornaments、letters、shops（店內格局用的各店資料）
+  config/            可調數字：movement（步行）、vehicles（駕駛、碰撞框）、camera（戶外鏡頭的遠近、看全鎮、角色標記、我的造型的鏡頭）、teleport（傳送動畫）、render（曝光、解析度上限）、rooms（屋裡鏡頭、門）
+  data/              內容：places、breads、trees、ornaments、letters、shops（店內格局用的各店資料）、wardrobe（人物造型）
+  assets/models/     character_wardrobe.glb（玩家角色與聖誕老人的模型）
   stores/            game（遊戲狀態與存檔）、hud（畫面顯示與 command 轉接）
   dev/devPanel.js    lil-gui 調整面板（只在開發模式載入）
   ui/                Vue 元件：TopBar、WorldBar、WalkBar、DriveBar、RideBar、HomeBar、JoyStick、PadButton、
@@ -122,11 +128,11 @@ src/
     build/           共用形狀、材質、貼圖、合併幾何
     terrain/         道路路線、天空與燈光、地面與海、森林
     zones/           各區建模與動畫（downtown/ 底下分廣場、商店、麵包店、郵局）
-    characters/      人、動物、薑餅人等角色
+    characters/      人、動物、薑餅人等角色；wardrobe.js 是玩家與聖誕老人的外部模型
     vehicles/        三種交通工具與駕駛
     walk/            角色、碰撞、跟拍鏡頭、拉遠時頭上的標記（marker.js）
     interior/        室內、寵物、門與轉場、聖誕老人進屋、室內操作列、進出建築（entrances.js）、店內（shopRoom.js）
-    activities/      送禮任務、搭乘、寄信
+    activities/      送禮任務、搭乘、寄信、我的造型（wardrobe.js）
     teleport/        傳送動畫（arrival.js）、禮物袋、彩紙
     control/         模式切換、鏡頭、地點、地名標籤、點擊、按鍵、地圖、指令表（commands.js）
     effects/         下雪、粒子、對話泡泡

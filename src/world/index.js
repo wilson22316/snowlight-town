@@ -8,7 +8,7 @@ import { grp } from './build/shapes.js'
 import { refreshSigns } from './build/textures.js'
 import { applyLens, camMove, clampTarget, moveCamera, portraitScale, setOutsideLimits, stepCameraMove, viewSize } from './control/camera.js'
 import { commands } from './control/commands.js'
-import { loadSantaModel } from './characters/santaModel.js'
+import { loadCharacters } from './characters/wardrobe.js'
 import { bindKeys } from './control/input.js'
 import { stepLabels } from './control/labels.js'
 import { stepMini } from './control/map.js'
@@ -188,8 +188,8 @@ export function createWorld(o) {
     return { commands, debug: {} };
   }
   state.loadSaved();
-  const santaReady = loadSantaModel();   // 角色的聖誕老人造型要先載入，才能蓋小鎮（失敗就用程式生成的）
-  setTimeout(() => santaReady.then(() => {
+  const charactersReady = loadCharacters(state.look);   // 人物模型（玩家與聖誕老人）要先載入，才能蓋小鎮（失敗就用程式生成的）
+  setTimeout(() => charactersReady.then(() => {
     try { buildEverything(o.stage, renderer); } catch (e) { console.error(e); note('蓋小鎮的時候出錯了：' + e.message); return; }
     setOutsideLimits('world');
     walkLimits();

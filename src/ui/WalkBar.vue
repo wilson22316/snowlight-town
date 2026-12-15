@@ -14,7 +14,7 @@ const game = useGameStore()
 const hud = useHudStore()
 const looking = computed(() => hud.look && !hud.room)
 const pads = computed(() => hud.device.pads && !looking.value)
-const outfitLabel = computed(() => (game.outfit === 'santa' ? '換回旅人裝' : '換聖誕老人裝'))
+const outfitLabel = computed(() => (game.outfit === 'santa' ? '換回我的造型' : '換聖誕老人裝'))
 const hint = computed(() => {
   if (hud.device.pads) return hud.room ? '拖曳搖桿或點地板走路，走到門口就出門。' : '拖曳搖桿或點地面走路，走近東西會出現互動按鈕。'
   return hud.room ? 'WASD／方向鍵走路　Shift 跑　E 互動　走到門口或 Esc 出門' : 'WASD／方向鍵走路　Shift 跑　空白鍵跳　E 互動　滾輪拉遠看全鎮'
@@ -35,6 +35,7 @@ const hint = computed(() => {
         <template v-else>
           <p v-show="!hud.device.touch" id="walkHint">{{ hint }}</p>
           <div class="actions">
+            <button class="btn" id="btnWardrobe" type="button" @click="hud.command('openWardrobe')">我的造型</button>
             <button class="btn" id="btnWalkOutfit" type="button" @click="hud.command('toggleOutfit')">{{ outfitLabel }}</button>
             <button v-if="hud.room" class="btn primary" id="btnRoomExit" type="button" @click="hud.command('leaveRoom')">出門</button>
             <button v-else class="btn primary" id="btnZoomOut" type="button" @click="hud.command('walkView')">看全鎮</button>

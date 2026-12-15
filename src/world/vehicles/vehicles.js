@@ -1,8 +1,7 @@
 // 交通工具：共用部分、建立、擺放與動作
 import { radialTex } from '../build/textures.js'
 import { trot } from '../characters/animals.js'
-import { makePerson } from '../characters/person.js'
-import { makeSanta } from '../characters/santaModel.js'
+import { makePlayer, makeSanta } from '../characters/wardrobe.js'
 import { proxyBox } from '../core/pickables.js'
 import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
@@ -16,7 +15,7 @@ import { buildSleigh } from './sleigh.js'
 export const vehicles = {};
 export function makeDrivers(parent, x, y, z, pose, scale) {
   const make = santa => {
-    const p = santa ? makeSanta({ scale }) : makePerson({ coat: '#2f6fb0', hatColor: '#ffd257', scarf: '#d63a4c', scale });
+    const p = santa ? makeSanta({ scale }) : makePlayer({ scale });
     p.root.position.set(x, y, z);
     pose(p);
     parent.add(p.root);

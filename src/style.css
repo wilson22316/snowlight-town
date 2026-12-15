@@ -130,6 +130,17 @@ br.sm { display: none; }
 .sheet-body p { margin: 0 0 10px; }
 .sheet-body .actions { margin-top: 12px; }
 .muted { color: var(--mist); font-size: 0.82rem; }
+/* 我的造型：面板停在畫面下方、不蓋暗畫面，上面看得到角色 */
+.modal.low { align-items: flex-end; padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, rgba(5, 9, 28, 0.4), transparent 50%); }
+.modal.low .sheet { max-height: min(48%, 460px); }
+.wardrobe .chips { align-self: auto; flex-wrap: wrap; overflow: visible; }
+.wardrobe .presets { margin-bottom: 10px; }
+.wardrobe-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.chip[aria-selected="true"] { background: var(--lantern); color: var(--ink); border-color: #ffe2ae; font-weight: 700; }
+.wardrobe-row { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.84rem; }
+.dots { display: flex; flex-wrap: wrap; gap: 7px; }
+.dot { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); box-shadow: inset -3px -3px 6px rgba(0, 0, 0, 0.3); }
+.dot[aria-pressed="true"] { border-color: var(--snow); outline: 2px solid var(--lantern); outline-offset: 2px; }
 
 .bread-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .field { box-sizing: border-box; width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.07); }

@@ -1,6 +1,5 @@
 // 步行：角色狀態、外觀、雪地腳印
-import { makePerson } from '../characters/person.js'
-import { makeSanta } from '../characters/santaModel.js'
+import { makePlayer, makeSanta } from '../characters/wardrobe.js'
 import { scene } from '../core/stage.js'
 import { state } from '../core/state.js'
 import { THREE } from '../core/three.js'
@@ -55,14 +54,13 @@ export function placeWalker() {
 }
 export function buildWalker() {
   if (walk.avatars) return;
-  const make = o => {
-    const p = o.santa ? makeSanta() : makePerson(o);
+  const make = p => {
     p.root.visible = false;
     p.root.traverse(m => { if (m.isMesh) m.userData.baked = false; });   // 不要擋住點擊後面的東西
     scene.add(p.root);
     return p;
   };
-  walk.avatars = { traveler: make({ coat: '#2f6fb0', hatColor: '#ffd257', scarf: '#d63a4c' }), santa: make({ santa: true }) };
+  walk.avatars = { traveler: make(makePlayer()), santa: make(makeSanta()) };
   /* 點地面走過去時的目標記號 */
   const mark = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.6, 28), new THREE.MeshBasicMaterial({ color: '#ffe28a', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   mark.rotation.x = -Math.PI / 2;

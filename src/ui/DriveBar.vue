@@ -8,7 +8,7 @@ import PadButton from './PadButton.vue'
 const game = useGameStore()
 const hud = useHudStore()
 const flying = computed(() => hud.drive.key === 'sleigh')
-const outfitLabel = computed(() => (game.outfit === 'santa' ? '換回旅人裝' : '換聖誕老人裝'))
+const outfitLabel = computed(() => (game.outfit === 'santa' ? '換回我的造型' : '換聖誕老人裝'))
 </script>
 
 <template>

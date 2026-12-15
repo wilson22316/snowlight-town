@@ -12,6 +12,7 @@ import MapDialog from './dialogs/MapDialog.vue'
 import MissionDoneDialog from './dialogs/MissionDoneDialog.vue'
 import ReplyDialog from './dialogs/ReplyDialog.vue'
 import TreeDialog from './dialogs/TreeDialog.vue'
+import WardrobeDialog from './dialogs/WardrobeDialog.vue'
 
 const hud = useHudStore()
 const closeBtn = ref(null)
@@ -25,6 +26,7 @@ const KINDS = {
   reply: { title: () => '聖誕老人的回信', comp: ReplyDialog },
   tree: { title: p => SPECIES[p.species].name, comp: TreeDialog },
   missionDone: { title: () => '任務完成！', comp: MissionDoneDialog },
+  wardrobe: { title: () => '我的造型', comp: WardrobeDialog, low: true },   // low：停在畫面下方、不蓋暗畫面，上面看得到角色
 }
 const kind = computed(() => hud.modal && KINDS[hud.modal.kind])
 
@@ -41,7 +43,7 @@ function guard(e) {
 </script>
 
 <template>
-  <div v-if="kind" id="modal" class="modal" @click.capture="guard" @click.self="hud.closeModal()">
+  <div v-if="kind" id="modal" :class="['modal', { low: kind.low }]" @click.capture="guard" @click.self="hud.closeModal()">
     <div id="sheet" :class="['sheet', { wide: kind.wide }]" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <header><h2 id="sheetTitle">{{ kind.title(hud.modal.props) }}</h2><button id="btnClose" ref="closeBtn" class="btn icon-only" type="button" aria-label="關閉" @click="hud.closeModal()">✕</button></header>
       <div id="sheetBody" :key="hud.modal.at" class="sheet-body"><component :is="kind.comp" v-bind="hud.modal.props" /></div>
