@@ -213,10 +213,10 @@ export function buildInterior() {
     circles: () => [
       { x: TREE_POS.x, z: TREE_POS.z, r: 1.4 },  // 聖誕樹
       { x: 6.1, z: -4.9, r: 0.65 },              // 點心桌
-      { x: pets.cat.m.root.position.x, z: pets.cat.m.root.position.z, r: 0.4 },
-      { x: pets.dog.m.root.position.x, z: pets.dog.m.root.position.z, r: 0.55 },
+      ...pets.cats.map(c => ({ x: c.m.root.position.x, z: c.m.root.position.z, r: 0.45 })),
+      ...pets.dogs.map(d => ({ x: d.m.root.position.x, z: d.m.root.position.z, r: 0.55 })),
     ],
-    greet: () => toast('歡迎回家！走到聖誕樹、小貓、小狗旁邊互動，或直接點它們。'),
+    greet: () => toast('歡迎回家！走到聖誕樹、貓咪、狗狗旁邊互動，或直接點它們。'),
   });
 }
 /* 屋裡的門（右邊的牆上）：門板往屋裡拉開，門後是外面的夜色。我的家和店裡都用這個 */

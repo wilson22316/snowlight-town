@@ -59,7 +59,7 @@ export function renderHomeHud() {
     return;
   }
   const n = state.ornaments.length, lit = state.candles.filter(Boolean).length, sp = SPECIES[state.tree.species] || SPECIES.nordmann;
-  const walking = !!walk.room;   // 走路時：走到東西旁邊互動，小貓小狗不用按鈕
+  const walking = !!walk.room;   // 走路時：走到東西旁邊互動，貓狗不用按鈕
   const base = { title: '我的家', hint: walking ? `${sp.name}上掛了 ${n} 個吊飾。選一種吊飾，走到聖誕樹旁邊互動，或直接點樹。` : `${sp.name}上掛了 ${n} 個吊飾，蠟燭亮著 ${lit}/6 支。選一種吊飾，再點聖誕樹。`, palette: true, sel: home.sel };
   if (confirmClear && n) {
     hud.home = { ...base, buttons: [btn('confirmClear', `確定拿掉這 ${n} 個吊飾`, 'primary'), btn('cancelClear', '先不要')] };
@@ -71,8 +71,8 @@ export function renderHomeHud() {
     buttons: [
       btn('hangSix', '幫我掛 6 個', 'gold'),
       btn('candles', state.candles.every(Boolean) ? '吹熄蠟燭' : '點蠟燭'),
-      btn('pokeCat', '戳小貓'),
-      btn('playDog', '跟小狗玩'),
+      btn('pokeCat', '跟貓咪玩'),
+      btn('playDog', '跟狗狗玩'),
       btn('treeLights', state.treeLights ? '關彩燈' : '開彩燈'),
       btn('askClear', '清空吊飾', '', !n),
       btn('exit', '出門', 'primary')

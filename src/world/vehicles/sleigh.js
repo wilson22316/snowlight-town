@@ -3,6 +3,7 @@ import { bake } from '../build/bake.js'
 import { giftBox, rod } from '../build/props.js'
 import { ball, box, cyl, grp, lum, put, ring, starGeo } from '../build/shapes.js'
 import { glowSprite } from '../build/textures.js'
+import { animalModel } from '../characters/animalModels.js'
 import { makeReindeer } from '../characters/animals.js'
 import { sitPose } from '../characters/person.js'
 import { scene } from '../core/stage.js'
@@ -42,7 +43,7 @@ export function makeSleighModel() {
   [-0.9, 0.9].forEach(x => [3.45, 5.7].forEach(z => rod(body, 0, 1.08, z - 0.35, x, 1.28, z + 0.25, 0.016, gold, 3)));
   bake(body);
   const deer = [[-0.9, 3.45], [0.9, 3.45], [-0.9, 5.7], [0.9, 5.7]].map(([x, z]) => {
-    const d = makeReindeer();
+    const d = animalModel('reindeer') || makeReindeer();
     d.root.scale.setScalar(0.86);
     d.root.position.set(x, 0, z);
     root.add(d.root);

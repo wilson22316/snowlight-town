@@ -31,7 +31,7 @@ export function applyVariant(v, isSanta) {
   home.wallMat.color.set(v.wall);
   home.lowMat.color.set(v.low || HOME_VARIANT.low);
   home.rugMat.color.set(v.rug);
-  pets.cat.m.root.visible = pets.dog.m.root.visible = !isSanta;
+  [...pets.cats, ...pets.dogs].forEach(p => { p.m.root.visible = !isSanta; });
   pets.yarn.visible = pets.trail.visible = pets.ball.visible = !isSanta;
   home.gifts.visible = !isSanta;
   home.fireOut = isSanta;

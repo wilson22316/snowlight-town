@@ -3,6 +3,7 @@ import { bake } from '../build/bake.js'
 import { giftBox, rod } from '../build/props.js'
 import { ball, box, cone, cyl, grp, lum } from '../build/shapes.js'
 import { glowSprite } from '../build/textures.js'
+import { animalModel } from '../characters/animalModels.js'
 import { makeHusky } from '../characters/animals.js'
 import { scene } from '../core/stage.js'
 import { THREE } from '../core/three.js'
@@ -35,7 +36,7 @@ export function buildSled() {
   bake(body);
   const shades = ['#79829b', '#4a5068', '#b08a72', '#8f96ad', '#5d6078', '#a8adc0'];
   const dogs = spots.map(([x, z], i) => {
-    const h = makeHusky(shades[i]);
+    const h = animalModel('husky') || makeHusky(shades[i]);
     h.root.scale.setScalar(0.88);
     h.root.position.set(x, 0, z);
     root.add(h.root);

@@ -27,7 +27,7 @@
 - **參數不寫死**：可以調整的數字放 `src/config/`，依用途分檔（目前有 `movement.js`、`vehicles.js`、`camera.js`、`teleport.js`、`render.js`、`rooms.js`）。建模用的幾何尺寸可以留在各模型檔。
 - **開發用調整面板**：開發模式（`import.meta.env.DEV`）時用 lil-gui 調 config 的數值；正式版不載入。主控台可用 `window.__snowlight` 查看場景。
 - **內容資料另外放**：地點、麵包、樹種、吊飾、回信範本、人物造型（`wardrobe.js`）放在 `src/data/`，程式一律用 `key` 指地點；地點列、3D 標籤、大地圖都讀 `data/places.js`。
-- **模型素材**：場景、建築、路人、店員用程式生成（three.js 基本幾何組合）。玩家的角色和聖誕老人是外部模型 `src/assets/models/character_wardrobe.glb`，開場載入一次，同一個造型的配件併成每個關節一個網格（`world/characters/wardrobe.js`）；不要每個角色各載一份或各複製材質。
+- **模型素材**：場景、建築、路人、店員用程式生成（three.js 基本幾何組合）。外部模型：玩家的角色和聖誕老人是 `src/assets/models/character_wardrobe.glb`（`world/characters/wardrobe.js`）；家裡的貓狗、雪橇的哈士奇、馴鹿是 `src/assets/models/animals/`（`world/characters/animalModels.js`）。都是開場載入一次，每個關節的零件併成一個網格、顏色寫進頂點色，同一種共用網格；不要每隻各載一份或各複製材質。載入失敗就用程式生成的造型。
 
 ## 工作方式
 
